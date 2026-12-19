@@ -90,13 +90,13 @@ Returns the weekly or monthly search popularity of terms in a genre and country.
 aso-tracker popularity [terms...] (--app <id> | --genre <id|name>) [--from <date>] [--to <date>] [--granularity weekly|monthly]
 ```
 
-| Option               | Description                                                     |
-| -------------------- | --------------------------------------------------------------- |
-| `--app <id>`         | Use the app's genre, looked up with one iTunes Lookup request   |
-| `--genre <id\|name>` | Use this genre, by id (`7018`) or name (`trivia`)               |
-| `--from <date>`      | First period (default: the last complete one)                   |
-| `--to <date>`        | Last period (default: same as `--from`)                         |
-| `--granularity`      | `weekly` (Sunday–Saturday, UTC) or `monthly` (default `weekly`) |
+| Option               | Description                                                            |
+| -------------------- | ---------------------------------------------------------------------- |
+| `--app <id>`         | Use the app's genre, looked up with one iTunes Lookup request          |
+| `--genre <id\|name>` | Use this genre, by id (`7018`) or name (`trivia`)                      |
+| `--from <date>`      | First period (default: `--to` if given, else the last complete period) |
+| `--to <date>`        | Last period (default: same as `--from`)                                |
+| `--granularity`      | `weekly` (Sunday–Saturday, UTC) or `monthly` (default `weekly`)        |
 
 At least one of `--app` and `--genre` is required.
 
@@ -105,6 +105,10 @@ At least one of `--app` and `--genre` is required.
 - **Both:** `--genre` wins, and the app is still looked up for the `app` block. If the genre isn't one of the app's genres, a note goes to stderr. This is not an error.
 
 A date snaps to the period that contains it. Popularity data can be fetched for past periods.
+
+- **Only `--to`:** `--from` takes the same period, so one period is returned.
+- **`--from` after `--to`:** exits 1 with `invalid_argument`. The range is not swapped.
+- **A period that isn't complete yet** (the current week or month, or a future one): exits 1 with `invalid_argument`, naming the last complete period. Partial weeks are never returned.
 
 Apple's data covers only the most popular terms in each genre and country. A term outside that set gets the status `not_in_top_terms`.
 
@@ -253,27 +257,41 @@ Every command prints the same envelope:
 }
 ```
 
-| Field           | Description                                                |
-| --------------- | ---------------------------------------------------------- |
-| `schemaVersion` | Integer. Bumped on breaking changes                        |
-| `command`       | The command that produced the output, e.g. `apps search`   |
-| `store`         | `apple`                                                    |
-| `source`        | `itunes-search`, `itunes-lookup`, `apple-ads` or `bundled` |
-| `generatedAt`   | ISO 8601, UTC                                              |
-| `app`           | Present when the command was given `--app`                 |
-| `results`       | The command's results, in the shapes described above       |
-| `errors`        | Per-item failures. Empty when everything succeeded         |
+| Field           | Description                                                                             |
+| --------------- | --------------------------------------------------------------------------------------- |
+| `schemaVersion` | Integer. Bumped on breaking changes                                                     |
+| `command`       | The command that produced the output, e.g. `apps search`                                |
+| `store`         | `apple`                                                                                 |
+| `source`        | `itunes-search`, `itunes-lookup`, `apple-ads` or `bundled`                              |
+| `generatedAt`   | ISO 8601, UTC                                                                           |
+| `app`           | Present when the command was given `--app`                                              |
+| `results`       | The command's results, in the shapes described above                                    |
+| `errors`        | Per-item failures, or one fatal error (see Exit codes). Empty when everything succeeded |
 
 ### Lines (`--jsonl`)
 
-Each line is one result plus the fields that make it meaningful on its own:
+Each line is one result or one error, so lines from different runs can be appended to one file and still be told apart. Every line starts with:
+
+| Field           | Description                                                                                                      |
+| --------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `type`          | `result` or `error`. Readers must check it                                                                       |
+| `schemaVersion` | Copied from the envelope                                                                                         |
+| `command`       | Copied from the envelope                                                                                         |
+| `store`         | Copied from the envelope                                                                                         |
+| `source`        | Copied from the envelope                                                                                         |
+| `generatedAt`   | Copied from the envelope. The only timestamp for `popularity` and `top-terms`, whose results have no `checkedAt` |
+| `appId`         | `app.appId` from the envelope, when the command was given `--app`                                                |
+
+The result or error fields follow. A `rank` result line:
 
 ```json
 {
+  "type": "result",
   "schemaVersion": 1,
   "command": "rank",
   "store": "apple",
   "source": "itunes-search",
+  "generatedAt": "2026-12-19T10:00:00Z",
   "appId": 123456,
   "term": "quiz game",
   "country": "us",
@@ -284,7 +302,50 @@ Each line is one result plus the fields that make it meaningful on its own:
 }
 ```
 
-Errors are lines with `"type": "error"`. Results carry `"type": "result"`.
+A `popularity` result line, given `--app`:
+
+```json
+{
+  "type": "result",
+  "schemaVersion": 1,
+  "command": "popularity",
+  "store": "apple",
+  "source": "apple-ads",
+  "generatedAt": "2026-12-19T10:00:00Z",
+  "appId": 123456,
+  "term": "quiz game",
+  "country": "us",
+  "genreId": 7018,
+  "period": {
+    "granularity": "weekly",
+    "start": "2026-12-06",
+    "end": "2026-12-12"
+  },
+  "status": "found",
+  "popularity": 62,
+  "popularityLevel": 4,
+  "genrePopularity": 71,
+  "genreRank": 37
+}
+```
+
+An error line:
+
+```json
+{
+  "type": "error",
+  "schemaVersion": 1,
+  "command": "rank",
+  "store": "apple",
+  "source": "itunes-search",
+  "generatedAt": "2026-12-19T10:00:00Z",
+  "appId": 123456,
+  "code": "rate_limited",
+  "message": "iTunes Search API rate limit reached",
+  "term": "trivia",
+  "country": "gb"
+}
+```
 
 ### Errors
 
@@ -297,7 +358,7 @@ Errors are lines with `"type": "error"`. Results carry `"type": "result"`.
 }
 ```
 
-`term` and `country` appear when the error belongs to one item.
+`term` and `country` appear when the error belongs to one item. An error without them is fatal: it stopped the whole command.
 
 | Code                  | Meaning                                         |
 | --------------------- | ----------------------------------------------- |
@@ -314,19 +375,32 @@ Errors are lines with `"type": "error"`. Results carry `"type": "result"`.
 
 ## Exit codes
 
-| Code | Meaning                                                             |
-| ---- | ------------------------------------------------------------------- |
-| 0    | Success                                                             |
-| 1    | Usage error: bad arguments, unknown genre or app, unsupported store |
-| 2    | Configuration or authentication error                               |
-| 3    | The source failed for every item                                    |
-| 4    | Partial results: `errors` is not empty                              |
+| Code | Meaning                                                              |
+| ---- | -------------------------------------------------------------------- |
+| 0    | Success: results and no errors                                       |
+| 1    | Usage error: bad arguments, unknown genre or app, unsupported store  |
+| 2    | Configuration or authentication error                                |
+| 3    | No results: every item failed                                        |
+| 4    | Partial results: at least one result and at least one per-item error |
+
+When more than one applies, the first in this order wins: 2, 1, 3, 4.
+
+What stdout contains for each:
+
+| Exit code | `--json`                                                      | `--jsonl`                    | Table                |
+| --------- | ------------------------------------------------------------- | ---------------------------- | -------------------- |
+| 0         | Envelope with `results`, empty `errors`                       | One result line per result   | Table                |
+| 1, 2      | Envelope with empty `results` and one fatal error in `errors` | One fatal error line         | Nothing              |
+| 3         | Envelope with empty `results` and one error per item          | One error line per item      | Nothing              |
+| 4         | Envelope with `results` and per-item `errors`                 | Result lines and error lines | Table of the results |
+
+In every case a human-readable message for each error also goes to stderr. If the arguments are too broken to tell which output mode was asked for, only stderr is used.
 
 ## Examples
 
 ```sh
 aso-tracker rank --app 123456 "quiz game" "trivia" --country us,gb --top 10
-aso-tracker popularity "quiz game" --app 123456 --from 2026-11-01 --to 2026-12-13 --json
+aso-tracker popularity "quiz game" --app 123456 --from 2026-11-01 --to 2026-12-06 --json
 aso-tracker top-terms --genre trivia --country us --limit 50
 cat terms.txt | aso-tracker rank --app 123456 - --jsonl >> history.jsonl
 ```
