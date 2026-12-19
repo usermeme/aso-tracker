@@ -1,3 +1,5 @@
+import type { Period } from '../period.js';
+
 export const commandErrorExitCodes = {
   account_not_found: 2,
   auth_failed: 2,
@@ -18,6 +20,7 @@ export type ErrorScope = 'command' | 'item';
 export interface ItemKeys {
   appId?: number;
   country?: string;
+  period?: Period;
   term?: string;
 }
 
