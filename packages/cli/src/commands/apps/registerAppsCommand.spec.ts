@@ -156,6 +156,23 @@ describe('apps get', () => {
     });
   });
 
+  it('returns an app once when its developer id is also given', async () => {
+    const lookup = vi.fn<ItunesClient['lookup']>(() =>
+      Promise.resolve({ status: 'success', value: [squiz, squiz] }),
+    );
+
+    const { stdout } = await run(['apps', 'get', '123', '555', '--json'], {
+      lookup,
+    });
+
+    const output = JSON.parse(stdout) as { results: unknown[] };
+    expect(output.results).toHaveLength(1);
+    expect(output).toMatchObject({
+      results: [{ appId: 123 }],
+      errors: [{ code: 'not_found', appId: 555 }],
+    });
+  });
+
   it('gives every id an item error when the lookup fails', async () => {
     const lookup = vi.fn<ItunesClient['lookup']>(() =>
       Promise.resolve({

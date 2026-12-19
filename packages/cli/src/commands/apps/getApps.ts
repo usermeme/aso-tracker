@@ -53,7 +53,7 @@ const getAppsInCountry = async ({
 
 /**
  * Looks up the apps in each country; ids the store doesn't know become `not_found` item errors.
- * Only requested ids are kept: a developer id makes iTunes return all of that developer's apps.
+ * Only requested ids are kept, once each: a developer id makes iTunes return all of that developer's apps.
  */
 export const getApps = async ({
   appIds,
