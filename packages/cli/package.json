@@ -1,0 +1,37 @@
+{
+  "name": "aso-tracker",
+  "version": "0.0.0",
+  "description": "Stateless CLI for App Store keyword popularity (Apple Ads API) and search rank (iTunes Search API), with JSON output.",
+  "keywords": [
+    "aso",
+    "app-store-optimization",
+    "apple-ads",
+    "keyword-tracking",
+    "cli"
+  ],
+  "homepage": "https://github.com/usermeme/aso-tracker#readme",
+  "bugs": "https://github.com/usermeme/aso-tracker/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/usermeme/aso-tracker.git",
+    "directory": "packages/cli"
+  },
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "aso-tracker": "./dist/main.js"
+  },
+  "files": [
+    "dist",
+    "!**/*.tsbuildinfo"
+  ],
+  "engines": {
+    "node": ">=26"
+  },
+  "nx": {
+    "name": "cli"
+  },
+  "dependencies": {
+    "tslib": "^2.9.1"
+  }
+}
