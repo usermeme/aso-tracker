@@ -1,0 +1,8 @@
+pre-commit:
+  parallel: true
+  commands:
+    format:
+      glob: '*.{ts,js,mjs,json,md,yml,yaml}'
+      run: pnpm exec prettier --check {staged_files}
+    affected:
+      run: pnpm exec nx affected -t lint typecheck test-ci --uncommitted
