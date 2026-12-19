@@ -29,8 +29,13 @@ const getAppsInCountry = async ({
     };
   }
   const requestedIds = new Set(appIds);
-  const found = lookup.value.filter((app) => requestedIds.has(app.appId));
-  const foundIds = new Set(found.map((app) => app.appId));
+  const foundById = new Map(
+    lookup.value
+      .filter((app) => requestedIds.has(app.appId))
+      .map((app) => [app.appId, app]),
+  );
+  const found = [...foundById.values()];
+  const foundIds = new Set(foundById.keys());
   const missing: CliErrorItem[] = appIds
     .filter((appId) => !foundIds.has(appId))
     .map((appId) => ({
