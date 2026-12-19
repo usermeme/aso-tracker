@@ -4,6 +4,7 @@ import {
   toCommandError,
 } from '../errors/cliError.js';
 import { getExitCode } from '../errors/getExitCode.js';
+import type { ItunesClient } from '../itunes/createItunesClient.js';
 import {
   type AppSummary,
   SCHEMA_VERSION,
@@ -27,6 +28,7 @@ export interface GlobalOptions {
 
 export interface CommandDeps {
   io: Io;
+  itunes: ItunesClient;
   now: () => Date;
 }
 

@@ -50,6 +50,10 @@ const run = async (argv: string[]) => {
         stderr: (text) => (output.stderr += text),
         stdout: (text) => (output.stdout += text),
       },
+      itunes: {
+        lookup: () => Promise.reject(new Error('not used')),
+        search: () => Promise.reject(new Error('not used')),
+      },
       now: () => new Date('2026-12-19T10:00:00Z'),
     },
     version: '1.2.3',
