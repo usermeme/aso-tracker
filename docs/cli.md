@@ -360,14 +360,16 @@ An error line:
 }
 ```
 
-| Field     | Description                                                                                                                                 |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `scope`   | `item`: one item failed and the others went on. `command`: a fatal error that stopped the whole command                                     |
-| `code`    | One of the codes below                                                                                                                      |
-| `message` | Human-readable explanation                                                                                                                  |
-| item keys | For `item` errors, the fields that identify the item: `term` and `country` for `rank`, `popularity` and `top-terms`; `appId` for `apps get` |
+| Field     | Description                                                                                                                                                                                            |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `scope`   | `item`: one item failed and the others went on. `command`: a fatal error that stopped the whole command                                                                                                |
+| `code`    | One of the codes below                                                                                                                                                                                 |
+| `message` | Human-readable explanation                                                                                                                                                                             |
+| item keys | For `item` errors, the fields that identify the item: `term` and `country` for `rank`; `term`, `country` and `period` for `popularity`; `country` and `period` for `top-terms`; `appId` for `apps get` |
 
-Readers must use `scope`, not the presence of item keys, to tell the two apart. In `--jsonl`, every line carries the envelope's `appId`, including `command` errors.
+Readers must use `scope`, not the presence of item keys, to tell the two apart. In `--jsonl`, every line carries the envelope's `appId`, including `command` errors. When one failed request covers several items, for example one popularity request for every term in a country, each affected item gets its own `item` error.
+
+An unknown id in `apps get` is an `item` error with `not_found`: the other ids still return results (exit 4, or 3 if every id is unknown). Only an unknown app given to `--app`, or an unknown `--genre`, is a `command` error with exit 1.
 
 | Code                  | Meaning                                         |
 | --------------------- | ----------------------------------------------- |
@@ -387,7 +389,7 @@ Readers must use `scope`, not the presence of item keys, to tell the two apart. 
 | Code | Meaning                                                                                                                                        |
 | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | 0    | Success: no errors. `results` may be empty, for example a search with no matches                                                               |
-| 1    | Usage error: bad arguments, unknown genre or app, unsupported store (a `command` error)                                                        |
+| 1    | Usage error: bad arguments, an unknown app given to `--app` or an unknown `--genre`, unsupported store (a `command` error)                     |
 | 2    | Configuration or authentication error (a `command` error)                                                                                      |
 | 3    | Source failure: a `command` error from the source (`rate_limited`, `upstream_error`, `network_error`), or no results because every item failed |
 | 4    | Partial results: at least one result and at least one `item` error                                                                             |
@@ -401,10 +403,13 @@ What stdout contains for each:
 | ------------------------------ | ----------------------------------------------------------- | -------------------------------------- | ------------------------------------------- |
 | 0                              | Envelope with `results` (possibly empty), empty `errors`    | One result line per result, or nothing | Table, or nothing when there are no results |
 | 1, 2, 3 with a `command` error | Envelope with empty `results` and the one `command` error   | One `command` error line               | Nothing                                     |
+| 1, arguments can't be parsed   | Nothing                                                     | Nothing                                | Nothing                                     |
 | 3, every item failed           | Envelope with empty `results` and one `item` error per item | One `item` error line per item         | Nothing                                     |
 | 4                              | Envelope with `results` and `item` errors                   | Result lines and error lines           | Table of the results                        |
 
-In every case a human-readable message for each error also goes to stderr, and a run with no results says so on stderr. If the arguments can't be parsed at all (an unknown command or option, a missing required option or value), only stderr is used.
+In every case a human-readable message for each error also goes to stderr, and a run with no results says so on stderr.
+
+Arguments that can't be parsed at all (an unknown command or option, a missing required option, a missing or invalid option value) exit 1 with nothing on stdout, even when `--json` or `--jsonl` was given. Consumers should check for empty stdout before parsing. Errors found after parsing, such as an unknown `--app` or `--genre`, get the envelope as shown above.
 
 ## Examples
 
