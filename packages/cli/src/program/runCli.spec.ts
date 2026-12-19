@@ -128,6 +128,6 @@ describe('runCli', () => {
       scope: 'command',
       code: 'invalid_argument',
     });
-    expect(stderr).toBe('error: bad input [invalid_argument]\n');
+    expect(stderr).toBe('error: bad input [invalid_argument]\nNo results.\n');
   });
 });
