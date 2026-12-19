@@ -71,6 +71,28 @@ describe('requestJson', () => {
     });
   });
 
+  it('gives up at once when Retry-After asks for too long a wait', async () => {
+    const { fetch, request, sleep } = setup(
+      respond('', 429, { 'retry-after': '3600' }),
+    );
+    expect(await request()).toMatchObject({ error: { code: 'rate_limited' } });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(sleep).not.toHaveBeenCalled();
+  });
+
+  it('aborts an attempt that gets no response in time', async () => {
+    const timeout = new DOMException('timed out', 'TimeoutError');
+    const { fetch, request } = setup(timeout, timeout, timeout);
+    expect(await request()).toMatchObject({
+      error: {
+        code: 'network_error',
+        message:
+          'https://itunes.apple.com unreachable: no response within 15 s',
+      },
+    });
+    expect(fetch.mock.calls[0]?.[1]?.signal).toBeInstanceOf(AbortSignal);
+  });
+
   it('does not retry a client error', async () => {
     const { fetch, request } = setup(respond('', 404));
     expect(await request()).toMatchObject({

@@ -7,6 +7,7 @@ interface RequestJsonProps {
   maxAttempts?: number;
   retryDelayMs?: number;
   sleep: Sleep;
+  timeoutMs?: number;
   url: URL;
 }
 
@@ -19,6 +20,8 @@ interface Attempt {
 const HTTP_TOO_MANY_REQUESTS = 429;
 const HTTP_SERVER_ERROR = 500;
 const MILLISECONDS_PER_SECOND = 1000;
+export const MAX_RETRY_AFTER_MS = 30_000;
+export const REQUEST_TIMEOUT_MS = 15_000;
 
 const parseRetryAfter = (header: string | null): number | undefined => {
   const seconds = Number(header ?? Number.NaN);
@@ -30,6 +33,7 @@ const parseRetryAfter = (header: string | null): number | undefined => {
 const failedResponse = (url: URL, response: Response): Attempt => {
   const rateLimited = response.status === HTTP_TOO_MANY_REQUESTS;
   const retryAfterMs = parseRetryAfter(response.headers.get('retry-after'));
+  const waitTooLong = (retryAfterMs ?? 0) > MAX_RETRY_AFTER_MS;
   return {
     result: rateLimited
       ? sourceError('rate_limited', `${url.origin} is rate limited`)
@@ -37,7 +41,8 @@ const failedResponse = (url: URL, response: Response): Attempt => {
           'upstream_error',
           `${url.origin} returned HTTP ${response.status}`,
         ),
-    retryable: rateLimited || response.status >= HTTP_SERVER_ERROR,
+    retryable:
+      !waitTooLong && (rateLimited || response.status >= HTTP_SERVER_ERROR),
     ...(retryAfterMs !== undefined && { retryAfterMs }),
   };
 };
@@ -57,47 +62,63 @@ const parseBody = (url: URL, body: string): Attempt => {
   }
 };
 
+const describeFailure = (error: unknown, timeoutMs: number): string => {
+  if (error instanceof Error && error.name === 'TimeoutError') {
+    return `no response within ${timeoutMs / MILLISECONDS_PER_SECOND} s`;
+  }
+  return error instanceof Error ? error.message : String(error);
+};
+
 const attemptRequest = async (
   fetch: typeof globalThis.fetch,
   url: URL,
+  timeoutMs: number,
 ): Promise<Attempt> => {
   try {
     const response = await fetch(url, {
       headers: { accept: 'application/json' },
+      signal: AbortSignal.timeout(timeoutMs),
     });
     return response.ok
       ? parseBody(url, await response.text())
       : failedResponse(url, response);
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
     return {
       result: sourceError(
         'network_error',
-        `${url.origin} unreachable: ${reason}`,
+        `${url.origin} unreachable: ${describeFailure(error, timeoutMs)}`,
       ),
       retryable: true,
     };
   }
 };
 
-/** GETs a JSON document, retrying network errors, 429 and 5xx with exponential backoff or Retry-After. */
+const delayBeforeRetry = (attempt: Attempt, backoffMs: number): number =>
+  attempt.retryAfterMs ?? backoffMs;
+
+/**
+ * GETs a JSON document with a per-attempt timeout that also covers reading the body.
+ * Retries network errors, timeouts, 429 and 5xx with exponential backoff or Retry-After,
+ * but gives up at once when Retry-After asks for more than MAX_RETRY_AFTER_MS.
+ */
 export const requestJson = async ({
   fetch,
   maxAttempts = 3,
   retryDelayMs = 2000,
   sleep,
+  timeoutMs = REQUEST_TIMEOUT_MS,
   url,
 }: RequestJsonProps): Promise<SourceResult<unknown>> => {
-  let attempt = await attemptRequest(fetch, url);
+  let attempt = await attemptRequest(fetch, url, timeoutMs);
   for (
     let attemptNumber = 2;
     attemptNumber <= maxAttempts && attempt.retryable;
     attemptNumber++
   ) {
     await sleep(
-      attempt.retryAfterMs ?? retryDelayMs * 2 ** (attemptNumber - 2),
+      delayBeforeRetry(attempt, retryDelayMs * 2 ** (attemptNumber - 2)),
     );
-    attempt = await attemptRequest(fetch, url);
+    attempt = await attemptRequest(fetch, url, timeoutMs);
   }
   return attempt.result;
 };
