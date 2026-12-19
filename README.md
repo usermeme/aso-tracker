@@ -1,109 +1,166 @@
-# New Nx Repository
+# aso-tracker
 
-<a alt="Nx logo" href="https://nx.dev" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/nrwl/nx/master/images/nx-logo.png" width="45"></a>
-
-✨ Your new, shiny [Nx workspace](https://nx.dev) is ready ✨.
-
-[Learn more about this workspace setup and its capabilities](https://nx.dev/docs/technologies/typescript/introduction?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) or run `npx nx graph` to visually explore what was created. Now, let's get you up to speed!
-
-🚀 If you haven't connected to Nx Cloud yet, [complete your setup here](https://cloud.nx.app/get-started). Get faster builds with remote caching, distributed task execution, and self-healing CI. [See how your workspace can benefit](#nx-cloud).
-
-## Generate a library
+A stateless command-line tool for App Store keyword research. It fetches search rank and app data from Apple's official APIs and prints them as a table, JSON or JSON Lines. It stores nothing: no database, no config file, no tracked terms. Keeping history is the job of whatever calls it, such as a cron job appending to a file, a Claude plugin or an app.
 
 ```sh
-npx nx g @nx/js:lib packages/pkg1 --publishable --importPath=@my-org/pkg1
+npx aso-tracker rank --app 570060128 "language learning" "learn spanish"
 ```
 
-## Run tasks
+```
+Term               Country  Position  Leader
+language learning  us       1         Duolingo: Learn Languages
+learn spanish      us       1         Duolingo: Learn Languages
+```
 
-To build the library use:
+## Why
+
+- **Official sources only.** Rank and app data come from the iTunes Search and Lookup APIs. Keyword popularity will come from the Apple Ads Platform API. No scraping, and no private endpoints that can block you.
+- **Scriptable.** Data goes to stdout and everything else to stderr. `--json` and `--jsonl` follow a versioned schema, and the exit codes tell full, partial and failed runs apart.
+- **No setup.** Commands that use iTunes need no account and no keys.
+
+## Install
+
+Requires Node.js 26 or later.
 
 ```sh
-npx nx run pkg1:build
+npx aso-tracker --help
 ```
 
-To run any task with Nx use:
+Or install it globally:
 
 ```sh
-npx nx run <project-name>:<target>
+npm install --global aso-tracker
 ```
 
-These targets are either [inferred automatically](https://nx.dev/docs/concepts/inferred-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) or defined in the `project.json` or `package.json` files.
+## Commands
 
-[More about running tasks in the docs &raquo;](https://nx.dev/docs/features/run-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+| Command       | What it does                                 | Source                 | Credentials |
+| ------------- | -------------------------------------------- | ---------------------- | ----------- |
+| `rank`        | An app's search position for terms           | iTunes Search API      | none        |
+| `apps search` | Find apps by name                            | iTunes Search API      | none        |
+| `apps get`    | App details: name, developer, genres, rating | iTunes Lookup API      | none        |
+| `genres`      | App Store genre ids, names and slugs         | bundled list (offline) | none        |
 
-## Versioning and releasing
+Coming next, once tested against real Apple Ads keys: `popularity` and `top-terms` (Apple Ads search popularity), `accounts` and `doctor`.
 
-To version and release the library use
+Global options work with every command:
 
-```
-npx nx release
-```
+| Option             | Description                                     |
+| ------------------ | ----------------------------------------------- |
+| `--country <list>` | Storefront codes, comma-separated (default: us) |
+| `--json`           | Print one JSON document                         |
+| `--jsonl`          | Print one JSON object per line                  |
+| `--store <name>`   | `apple` (default). `google` is planned          |
 
-Pass `--dry-run` to see what would happen without actually releasing the library.
-
-[Learn more about Nx release &raquo;](https://nx.dev/docs/features/manage-releases?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Keep TypeScript project references up to date
-
-Nx automatically updates TypeScript [project references](https://www.typescriptlang.org/docs/handbook/project-references.html) in `tsconfig.json` files to ensure they remain accurate based on your project dependencies (`import` or `require` statements). This sync is automatically done when running tasks such as `build` or `typecheck`, which require updated references to function correctly.
-
-To manually trigger the process to sync the project graph dependencies information to the TypeScript project references, run the following command:
+### rank
 
 ```sh
-npx nx sync
+aso-tracker rank --app <id> [terms...] [--top <n>] [--device iphone|ipad]
 ```
 
-You can enforce that the TypeScript project references are always in the correct state when running in CI by adding a step to your CI job configuration that runs the following command:
+Searches iTunes for each term in each country and reports where the app appears. iTunes returns at most 200 results, so an app further down gets the status `not_in_top_200`. `--top <n>` also returns the first `n` apps of each search, at no extra cost.
+
+Pass `-` to read terms from stdin, one per line:
 
 ```sh
-npx nx sync:check
+aso-tracker rank --app 570060128 - --country us,gb < terms.txt
 ```
 
-[Learn more about nx sync](https://nx.dev/reference/nx-commands#sync)
+iTunes allows about 20 requests a minute, so `rank` waits 3 seconds between searches and shows progress on stderr. 50 terms in 2 countries take about 5 minutes.
 
-## Nx Cloud
+The position is iTunes search position. It may differ from what the App Store app shows.
 
-Nx Cloud ensures a [fast and scalable CI](https://nx.dev/nx-cloud?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) pipeline. It includes features such as:
-
-- [Remote caching](https://nx.dev/docs/features/ci-features/remote-cache?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task distribution across multiple machines](https://nx.dev/docs/features/ci-features/distribute-task-execution?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Automated e2e test splitting](https://nx.dev/docs/features/ci-features/split-e2e-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task flakiness detection and rerunning](https://nx.dev/docs/features/ci-features/flaky-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-### Set up CI (non-Github Actions CI)
-
-**Note:** This is only required if your CI provider is not GitHub Actions.
-
-Use the following command to configure a CI workflow for your workspace:
+### apps
 
 ```sh
-npx nx g ci-workflow
+aso-tracker apps search "duolingo" --limit 2
+aso-tracker apps get 570060128 829587759 --country us,de
 ```
 
-[Learn more about Nx on CI](https://nx.dev/docs/features/ci-features?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+```
+App ID     Country  Name                        Developer    Genre  Rating  Ratings
+570060128  us       Duolingo: Learn Languages   Duolingo     6017   4.7     5701860
+829587759  us       Babbel - Language Learning  Babbel GmbH  6017   4.7     760170
+```
 
-## Install Nx Console
+### genres
 
-Nx Console is an editor extension that enriches your developer experience. It lets you run tasks, generate code, and improves code autocompletion in your IDE. It is available for VSCode and IntelliJ.
+```sh
+aso-tracker genres --search trivia
+```
 
-[Install Nx Console &raquo;](https://nx.dev/docs/getting-started/editor-setup?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+```
+ID    Slug          Name    Parent
+7018  games-trivia  Trivia  6014
+```
 
-## 🔗 Learn More
+## Output
 
-- [Nx Documentation](https://nx.dev/docs)
-- [Crafting Your Workspace Tutorial](https://nx.dev/docs/getting-started/tutorials/crafting-your-workspace)
-- [Module Boundaries](https://nx.dev/docs/features/enforce-module-boundaries)
-- [Releasing Packages](https://nx.dev/docs/features/manage-releases)
-- [Nx Plugins](https://nx.dev/docs/concepts/nx-plugins)
-- [Nx Cloud](https://nx.dev/nx-cloud)
+Without `--json` or `--jsonl` you get a table. For scripts, `--json` prints one envelope:
 
-## 💬 Community
+```json
+{
+  "schemaVersion": 1,
+  "command": "rank",
+  "store": "apple",
+  "source": "itunes-search",
+  "generatedAt": "2026-12-19T10:00:00.000Z",
+  "app": {
+    "appId": 570060128,
+    "genreIds": [6017, 6005],
+    "name": "Duolingo: Learn Languages"
+  },
+  "results": [
+    {
+      "appId": 570060128,
+      "term": "language learning",
+      "country": "us",
+      "device": "iphone",
+      "status": "ranked",
+      "position": 1,
+      "checkedAt": "2026-12-19T10:00:03.000Z"
+    }
+  ],
+  "errors": []
+}
+```
 
-Join the Nx community:
+`--jsonl` prints one line per result or error. Each line carries the run's metadata, so it can be appended straight to a history file:
 
-- [Discord](https://go.nx.dev/community)
-- [X (Twitter)](https://twitter.com/nxdevtools)
-- [LinkedIn](https://www.linkedin.com/company/nrwl)
-- [YouTube](https://www.youtube.com/@nxdevtools)
-- [Blog](https://nx.dev/blog)
+<!-- prettier-ignore -->
+```jsonl
+{"type":"result","schemaVersion":1,"command":"rank","store":"apple","source":"itunes-search","generatedAt":"2026-12-19T10:00:00.000Z","appId":570060128,"term":"language learning","country":"us","device":"iphone","status":"ranked","position":1,"checkedAt":"2026-12-19T10:00:03.000Z"}
+```
+
+```sh
+aso-tracker rank --app 570060128 - --jsonl < terms.txt >> history.jsonl
+```
+
+## Exit codes
+
+| Code | Meaning                                                    |
+| ---- | ---------------------------------------------------------- |
+| 0    | Success. Results may be empty                              |
+| 1    | Usage error, such as a bad option or an unknown app id     |
+| 2    | Configuration or authentication error                      |
+| 3    | The source failed, or every item failed                    |
+| 4    | Partial results: some items succeeded and some failed      |
+| 70   | Internal error, a bug in aso-tracker. Please open an issue |
+
+The full reference, covering every field, error code and edge case, is in [docs/cli.md](https://github.com/usermeme/aso-tracker/blob/main/docs/cli.md).
+
+## Development
+
+The repository is an [Nx](https://nx.dev) workspace using pnpm. The CLI lives in `packages/cli`.
+
+```sh
+pnpm install
+pnpm exec nx run-many -t lint typecheck build test
+node packages/cli/dist/main.js --help
+```
+
+A pre-commit hook runs Prettier and the affected lint, typecheck and test targets.
+
+## License
+
+[MIT](LICENSE)
