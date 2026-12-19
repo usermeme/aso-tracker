@@ -141,7 +141,7 @@ aso-tracker rank --app 570060128 - --jsonl < terms.txt >> history.jsonl
 | Code | Meaning                                                    |
 | ---- | ---------------------------------------------------------- |
 | 0    | Success. Results may be empty                              |
-| 1    | Usage error, such as a bad option or an unknown app id     |
+| 1    | Usage error, such as a bad option or an unknown `--app` id |
 | 2    | Configuration or authentication error                      |
 | 3    | The source failed, or every item failed                    |
 | 4    | Partial results: some items succeeded and some failed      |
@@ -163,4 +163,4 @@ A pre-commit hook runs Prettier and the affected lint, typecheck and test target
 
 ## License
 
-[MIT](LICENSE)
+[MIT](https://github.com/usermeme/aso-tracker/blob/main/LICENSE)
