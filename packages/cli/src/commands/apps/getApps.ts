@@ -28,7 +28,9 @@ const getAppsInCountry = async ({
       results: [],
     };
   }
-  const foundIds = new Set(lookup.value.map((app) => app.appId));
+  const requestedIds = new Set(appIds);
+  const found = lookup.value.filter((app) => requestedIds.has(app.appId));
+  const foundIds = new Set(found.map((app) => app.appId));
   const missing: CliErrorItem[] = appIds
     .filter((appId) => !foundIds.has(appId))
     .map((appId) => ({
@@ -40,11 +42,14 @@ const getAppsInCountry = async ({
     }));
   return {
     errors: missing,
-    results: lookup.value.map((app) => toAppResult(app, country)),
+    results: found.map((app) => toAppResult(app, country)),
   };
 };
 
-/** Looks up the apps in each country; ids the store doesn't know become `not_found` item errors. */
+/**
+ * Looks up the apps in each country; ids the store doesn't know become `not_found` item errors.
+ * Only requested ids are kept: a developer id makes iTunes return all of that developer's apps.
+ */
 export const getApps = async ({
   appIds,
   countries,

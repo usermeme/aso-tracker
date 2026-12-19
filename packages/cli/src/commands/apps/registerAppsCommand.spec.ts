@@ -137,6 +137,25 @@ describe('apps get', () => {
     ]);
   });
 
+  it('drops apps that were not requested, as for a developer id', async () => {
+    const lookup = vi.fn<ItunesClient['lookup']>(() =>
+      Promise.resolve({
+        status: 'success',
+        value: [squiz, { ...squiz, appId: 456, name: 'Other' }],
+      }),
+    );
+
+    const { exitCode, stdout } = await run(['apps', 'get', '777', '--json'], {
+      lookup,
+    });
+
+    expect(exitCode).toBe(3);
+    expect(JSON.parse(stdout)).toMatchObject({
+      results: [],
+      errors: [{ scope: 'item', code: 'not_found', appId: 777 }],
+    });
+  });
+
   it('gives every id an item error when the lookup fails', async () => {
     const lookup = vi.fn<ItunesClient['lookup']>(() =>
       Promise.resolve({
