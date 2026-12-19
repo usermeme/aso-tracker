@@ -257,16 +257,16 @@ Every command prints the same envelope:
 }
 ```
 
-| Field           | Description                                                                             |
-| --------------- | --------------------------------------------------------------------------------------- |
-| `schemaVersion` | Integer. Bumped on breaking changes                                                     |
-| `command`       | The command that produced the output, e.g. `apps search`                                |
-| `store`         | `apple`                                                                                 |
-| `source`        | `itunes-search`, `itunes-lookup`, `apple-ads` or `bundled`                              |
-| `generatedAt`   | ISO 8601, UTC                                                                           |
-| `app`           | Present when the command was given `--app`                                              |
-| `results`       | The command's results, in the shapes described above                                    |
-| `errors`        | Per-item failures, or one fatal error (see Exit codes). Empty when everything succeeded |
+| Field           | Description                                                                         |
+| --------------- | ----------------------------------------------------------------------------------- |
+| `schemaVersion` | Integer. Bumped on breaking changes                                                 |
+| `command`       | The command that produced the output, e.g. `apps search`                            |
+| `store`         | `apple`                                                                             |
+| `source`        | `itunes-search`, `itunes-lookup`, `apple-ads` or `bundled`                          |
+| `generatedAt`   | ISO 8601, UTC                                                                       |
+| `app`           | Present when the command was given `--app`                                          |
+| `results`       | The command's results, in the shapes described above                                |
+| `errors`        | `item` errors, or one `command` error (see Errors). Empty when everything succeeded |
 
 ### Lines (`--jsonl`)
 
@@ -340,6 +340,7 @@ An error line:
   "source": "itunes-search",
   "generatedAt": "2026-12-19T10:00:00Z",
   "appId": 123456,
+  "scope": "item",
   "code": "rate_limited",
   "message": "iTunes Search API rate limit reached",
   "term": "trivia",
@@ -351,6 +352,7 @@ An error line:
 
 ```json
 {
+  "scope": "item",
   "code": "rate_limited",
   "message": "iTunes Search API rate limit reached",
   "term": "trivia",
@@ -358,7 +360,14 @@ An error line:
 }
 ```
 
-`term` and `country` appear when the error belongs to one item. An error without them is fatal: it stopped the whole command.
+| Field     | Description                                                                                                                                 |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scope`   | `item`: one item failed and the others went on. `command`: a fatal error that stopped the whole command                                     |
+| `code`    | One of the codes below                                                                                                                      |
+| `message` | Human-readable explanation                                                                                                                  |
+| item keys | For `item` errors, the fields that identify the item: `term` and `country` for `rank`, `popularity` and `top-terms`; `appId` for `apps get` |
+
+Readers must use `scope`, not the presence of item keys, to tell the two apart. In `--jsonl`, every line carries the envelope's `appId`, including `command` errors.
 
 | Code                  | Meaning                                         |
 | --------------------- | ----------------------------------------------- |
@@ -375,26 +384,27 @@ An error line:
 
 ## Exit codes
 
-| Code | Meaning                                                              |
-| ---- | -------------------------------------------------------------------- |
-| 0    | Success: results and no errors                                       |
-| 1    | Usage error: bad arguments, unknown genre or app, unsupported store  |
-| 2    | Configuration or authentication error                                |
-| 3    | No results: every item failed                                        |
-| 4    | Partial results: at least one result and at least one per-item error |
+| Code | Meaning                                                                                                                                        |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0    | Success: no errors. `results` may be empty, for example a search with no matches                                                               |
+| 1    | Usage error: bad arguments, unknown genre or app, unsupported store (a `command` error)                                                        |
+| 2    | Configuration or authentication error (a `command` error)                                                                                      |
+| 3    | Source failure: a `command` error from the source (`rate_limited`, `upstream_error`, `network_error`), or no results because every item failed |
+| 4    | Partial results: at least one result and at least one `item` error                                                                             |
+| 70   | Internal error, i.e. a bug in aso-tracker. stderr only                                                                                         |
 
 When more than one applies, the first in this order wins: 2, 1, 3, 4.
 
 What stdout contains for each:
 
-| Exit code | `--json`                                                      | `--jsonl`                    | Table                |
-| --------- | ------------------------------------------------------------- | ---------------------------- | -------------------- |
-| 0         | Envelope with `results`, empty `errors`                       | One result line per result   | Table                |
-| 1, 2      | Envelope with empty `results` and one fatal error in `errors` | One fatal error line         | Nothing              |
-| 3         | Envelope with empty `results` and one error per item          | One error line per item      | Nothing              |
-| 4         | Envelope with `results` and per-item `errors`                 | Result lines and error lines | Table of the results |
+| Exit code                      | `--json`                                                    | `--jsonl`                              | Table                                       |
+| ------------------------------ | ----------------------------------------------------------- | -------------------------------------- | ------------------------------------------- |
+| 0                              | Envelope with `results` (possibly empty), empty `errors`    | One result line per result, or nothing | Table, or nothing when there are no results |
+| 1, 2, 3 with a `command` error | Envelope with empty `results` and the one `command` error   | One `command` error line               | Nothing                                     |
+| 3, every item failed           | Envelope with empty `results` and one `item` error per item | One `item` error line per item         | Nothing                                     |
+| 4                              | Envelope with `results` and `item` errors                   | Result lines and error lines           | Table of the results                        |
 
-In every case a human-readable message for each error also goes to stderr. If the arguments are too broken to tell which output mode was asked for, only stderr is used.
+In every case a human-readable message for each error also goes to stderr, and a run with no results says so on stderr. If the arguments can't be parsed at all (an unknown command or option, a missing required option or value), only stderr is used.
 
 ## Examples
 
