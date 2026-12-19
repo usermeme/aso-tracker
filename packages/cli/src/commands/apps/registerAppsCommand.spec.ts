@@ -32,6 +32,7 @@ const run = async (argv: string[], itunes: Partial<ItunesClient>) => {
         ...itunes,
       },
       now: () => new Date('2026-12-19T10:00:00Z'),
+      readStdin: () => Promise.resolve(''),
     },
     version: '0.0.0',
   });

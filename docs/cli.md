@@ -60,6 +60,8 @@ aso-tracker apple rank --app <id> [terms...] [--top <n>] [--device iphone|ipad]
 
 The result is "iTunes search position". It may differ from what the App Store app shows. iTunes returns at most 200 results, so an app outside them gets the status `not_in_top_200`. The competitor list from `--top` comes from the same response and costs no extra requests.
 
+`--app` is looked up once with iTunes Lookup for the envelope's `app` block, trying each `--country` in turn. An id no country knows exits 1 with `not_found`.
+
 The iTunes API allows about 20 requests a minute. `rank` throttles itself and reports progress on stderr.
 
 Result, one per term × country:

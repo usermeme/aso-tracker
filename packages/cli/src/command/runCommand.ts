@@ -30,6 +30,7 @@ export interface CommandDeps {
   io: Io;
   itunes: ItunesClient;
   now: () => Date;
+  readStdin: () => Promise<string>;
 }
 
 export interface CommandOutcome<Result extends object> {

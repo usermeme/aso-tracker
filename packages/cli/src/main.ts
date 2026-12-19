@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
+import { text as readStreamText } from 'node:stream/consumers';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import { commands } from './commands.js';
@@ -38,6 +39,7 @@ try {
       io,
       itunes: createItunesClient({ fetch, now: Date.now, sleep }),
       now: () => new Date(),
+      readStdin: () => readStreamText(process.stdin),
     },
     version: readVersion(),
   });
