@@ -38,6 +38,16 @@ describe('resolveGenre', () => {
 });
 
 describe('searchGenres', () => {
+  it('matches only names containing text without letters or digits', () => {
+    expect(searchGenres('&').map((genre) => genre.genreId)).toEqual([
+      6008, 6013, 6021, 6023, 6027,
+    ]);
+  });
+
+  it('matches nothing for blank text', () => {
+    expect(searchGenres('  ')).toEqual([]);
+  });
+
   it('matches names and slugs case-insensitively', () => {
     expect(searchGenres('SPORTS').map((genre) => genre.genreId)).toEqual([
       6004, 7016,

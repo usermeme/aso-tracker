@@ -30,12 +30,16 @@ const withSlugs = (sources: readonly GenreSource[]): Genre[] => {
 
 export const genres: readonly Genre[] = withSlugs(appStoreGenres);
 
-/** Genres whose name or slug contains the text, ignoring case. */
+/** Genres whose name or slug contains the text, ignoring case. Blank text matches nothing. */
 export const searchGenres = (text: string): Genre[] => {
   const needle = text.trim().toLowerCase();
+  const slugNeedle = slugify(needle);
+  if (needle === '') {
+    return [];
+  }
   return genres.filter(
     (genre) =>
-      genre.slug.includes(slugify(needle)) ||
+      (slugNeedle !== '' && genre.slug.includes(slugNeedle)) ||
       genre.name.toLowerCase().includes(needle),
   );
 };
