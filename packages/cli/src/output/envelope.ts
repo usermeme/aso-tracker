@@ -24,17 +24,22 @@ export interface Envelope<Result extends object> {
   errors: CliErrorItem[];
 }
 
-/** Turns an envelope into `--jsonl` lines: each result or error plus the envelope fields that identify it. */
+/**
+ * Turns an envelope into `--jsonl` lines: each result or error plus the envelope fields that identify it.
+ * `requestedAppId` is the id given to `--app`; it keeps lines identifiable when the app couldn't be resolved.
+ */
 export const toLines = <Result extends object>(
   envelope: Envelope<Result>,
+  requestedAppId?: number,
 ): object[] => {
+  const appId = envelope.app?.appId ?? requestedAppId;
   const header = {
     schemaVersion: envelope.schemaVersion,
     command: envelope.command,
     store: envelope.store,
     source: envelope.source,
     generatedAt: envelope.generatedAt,
-    ...(envelope.app && { appId: envelope.app.appId }),
+    ...(appId !== undefined && { appId }),
   };
   return [
     ...envelope.results.map((result) => ({

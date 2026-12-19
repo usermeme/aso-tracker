@@ -261,16 +261,16 @@ Every command prints the same envelope:
 }
 ```
 
-| Field           | Description                                                                         |
-| --------------- | ----------------------------------------------------------------------------------- |
-| `schemaVersion` | Integer. Bumped on breaking changes                                                 |
-| `command`       | The command within its store group, e.g. `apps search`                              |
-| `store`         | `apple`, the command group                                                          |
-| `source`        | `itunes-search`, `itunes-lookup`, `apple-ads` or `bundled`                          |
-| `generatedAt`   | ISO 8601, UTC                                                                       |
-| `app`           | Present when the command was given `--app`                                          |
-| `results`       | The command's results, in the shapes described above                                |
-| `errors`        | `item` errors, or one `command` error (see Errors). Empty when everything succeeded |
+| Field           | Description                                                                                                                        |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `schemaVersion` | Integer. Bumped on breaking changes                                                                                                |
+| `command`       | The command within its store group, e.g. `apps search`                                                                             |
+| `store`         | `apple`, the command group                                                                                                         |
+| `source`        | `itunes-search`, `itunes-lookup`, `apple-ads` or `bundled`                                                                         |
+| `generatedAt`   | ISO 8601, UTC                                                                                                                      |
+| `app`           | Present when the command was given `--app` and the app was found. `--jsonl` lines still carry the requested `appId` when it wasn't |
+| `results`       | The command's results, in the shapes described above                                                                               |
+| `errors`        | `item` errors, or one `command` error (see Errors). Empty when everything succeeded                                                |
 
 ### Lines (`--jsonl`)
 

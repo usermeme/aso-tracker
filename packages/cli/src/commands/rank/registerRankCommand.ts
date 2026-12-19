@@ -64,6 +64,7 @@ export const registerRankCommand: RegisterCommand = ({
       const [appId = 0] = options.app;
       setExitCode(
         await runCommand({
+          appId,
           columns: rankColumns,
           command: 'rank',
           deps,

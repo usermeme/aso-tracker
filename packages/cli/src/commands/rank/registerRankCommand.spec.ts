@@ -167,6 +167,23 @@ describe('rank', () => {
     });
   });
 
+  it('keeps the requested appId on a --jsonl command error line', async () => {
+    const lookup = vi.fn<ItunesClient['lookup']>(() =>
+      Promise.resolve({ status: 'success', value: [] }),
+    );
+
+    const { stdout } = await run(['rank', '--app', '999', 'quiz', '--jsonl'], {
+      lookup,
+    });
+
+    expect(JSON.parse(stdout)).toMatchObject({
+      type: 'error',
+      appId: 999,
+      scope: 'command',
+      code: 'not_found',
+    });
+  });
+
   it('exits 1 with an envelope when no terms are given', async () => {
     const { exitCode, stdout } = await run(['rank', '--app', '123', '--json']);
     expect(exitCode).toBe(1);
