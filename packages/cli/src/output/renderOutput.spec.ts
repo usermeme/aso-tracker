@@ -93,6 +93,31 @@ describe('renderOutput', () => {
     );
   });
 
+  it('names the period of a failed item', () => {
+    const output = render('table', {
+      ...envelope,
+      results: [],
+      errors: [
+        {
+          scope: 'item',
+          code: 'rate_limited',
+          message: 'rate limited',
+          country: 'us',
+          period: {
+            granularity: 'weekly',
+            start: '2026-12-06',
+            end: '2026-12-12',
+          },
+        },
+      ],
+    });
+    expect(output).toEqual({
+      stderr:
+        'error: rate limited (country us, period 2026-12-06..2026-12-12) [rate_limited]\nNo results.\n',
+      stdout: '',
+    });
+  });
+
   it('says so on stderr when there is nothing to show', () => {
     const output = render('table', { ...envelope, errors: [], results: [] });
     expect(output).toEqual({ stderr: 'No results.\n', stdout: '' });

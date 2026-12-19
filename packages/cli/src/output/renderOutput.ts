@@ -16,12 +16,18 @@ interface RenderOutputProps<Result extends object> {
   mode: OutputMode;
 }
 
-const formatItemContext = ({ appId, country, term }: CliErrorItem): string => {
+const formatItemContext = ({
+  appId,
+  country,
+  period,
+  term,
+}: CliErrorItem): string => {
   const parts = [
-    term === undefined ? undefined : `term "${term}"`,
-    country === undefined ? undefined : `country ${country}`,
-    appId === undefined ? undefined : `app ${appId}`,
-  ].filter((part) => part !== undefined);
+    term !== undefined && `term "${term}"`,
+    country !== undefined && `country ${country}`,
+    period !== undefined && `period ${period.start}..${period.end}`,
+    appId !== undefined && `app ${appId}`,
+  ].filter((part) => part !== false);
   return parts.length === 0 ? '' : ` (${parts.join(', ')})`;
 };
 
@@ -57,7 +63,7 @@ export const renderOutput = <Result extends object>(
   envelope.errors.forEach((error) => {
     io.stderr(formatErrorMessage(error));
   });
-  if (envelope.results.length === 0 && envelope.errors.length === 0) {
+  if (envelope.results.length === 0) {
     io.stderr('No results.\n');
   }
 };
