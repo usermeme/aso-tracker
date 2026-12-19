@@ -24,7 +24,8 @@ export const MAX_RETRY_AFTER_MS = 30_000;
 export const REQUEST_TIMEOUT_MS = 15_000;
 
 const parseRetryAfter = (header: string | null): number | undefined => {
-  const seconds = Number(header ?? Number.NaN);
+  const value = header?.trim() ?? '';
+  const seconds = value === '' ? Number.NaN : Number(value);
   return Number.isFinite(seconds) && seconds >= 0
     ? seconds * MILLISECONDS_PER_SECOND
     : undefined;

@@ -71,6 +71,15 @@ describe('requestJson', () => {
     });
   });
 
+  it('backs off normally when Retry-After is empty', async () => {
+    const { request, sleep } = setup(
+      respond('', 503, { 'retry-after': ' ' }),
+      respond('{}'),
+    );
+    await request();
+    expect(sleep).toHaveBeenCalledWith(2000);
+  });
+
   it('gives up at once when Retry-After asks for too long a wait', async () => {
     const { fetch, request, sleep } = setup(
       respond('', 429, { 'retry-after': '3600' }),
