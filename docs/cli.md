@@ -233,7 +233,7 @@ Lists the Apple Ads accounts the API user can access (`GET /v1/me` and `GET /v1/
 aso-tracker apple doctor
 ```
 
-Runs each check and reports pass or fail: credentials are found (and whether they came from environment variables or the saved file), the private key is readable, the JWT is signed, a token is issued, and the ad account is reachable. It exits 2 if any check fails.
+Runs each check and reports pass or fail: `credentials` are found (and whether they came from environment variables or the saved file), the `private_key` is readable, the `client_secret` JWT is signed, a `token` is issued, and the `ad_account` is reachable. It exits 2 if any check fails.
 
 ### `apple setup`
 
@@ -243,10 +243,10 @@ aso-tracker apple setup [--client-id <id>] [--team-id <id>] [--key-id <id>] [--a
 
 Saves Apple Ads credentials, so the other `apple` commands work without environment variables. Apple Ads has no browser sign-in for API clients: each API user uploads a public key and gets three ids back. `setup` does the local half of that:
 
-1. It reuses the saved key pair, or creates an EC P-256 key pair when there is none. `--new-key` replaces it, after which the new public key must be uploaded again. `--private-key-path` imports an existing key instead, copying it into the config directory.
+1. It reuses the saved key pair, or creates an EC P-256 key pair when there is none. `--new-key` replaces it, after which the new public key must be uploaded again. `--private-key-path` imports an existing key instead, copying it into the config directory. Giving both is an `invalid_argument` error.
 2. It prints the public key. In a terminal it also opens Apple Ads → Account Settings → API in the browser, where the key is pasted. `--no-browser` skips that.
-3. It takes the client id, team id and key id from the flags. In a terminal it prompts for any that are missing. Without a terminal, as when Claude runs it, missing ids end the command with status `needs_ids`, and a second run passes them as flags.
-4. It saves the ids and runs the `doctor` checks.
+3. It collects the client id, team id and key id. A flag replaces a saved id, and a saved id is kept when its flag is missing, so `setup --ad-account-id 42` changes only the account. A new or imported key drops the saved key id, because a key id belongs to one public key, unless `--key-id` is given in the same run. In a terminal it prompts for any id that is still missing. Without a terminal, as when Claude runs it, it saves the key pair and the ids it has, then ends with status `needs_ids`, and a second run passes the rest as flags.
+4. It saves the ids and runs the `doctor` checks against the saved credentials, even when environment variables are set. When any `ASO_TRACKER_APPLE_ADS_*` variable is set, it also warns on stderr that the variables override the saved file.
 
 Result:
 
@@ -256,20 +256,22 @@ Result:
   "configDir": "/Users/me/.config/aso-tracker",
   "keyCreated": false,
   "publicKey": "-----BEGIN PUBLIC KEY-----\n...\n-----END PUBLIC KEY-----\n",
-  "verified": true
+  "verified": true,
+  "shadowedByEnvironment": false
 }
 ```
 
-| Field        | Description                                                          |
-| ------------ | -------------------------------------------------------------------- |
-| `status`     | `saved`, or `needs_ids` when the key pair exists but ids are missing |
-| `keyCreated` | `true` when this run created or replaced the key pair                |
-| `publicKey`  | The PEM to paste into Apple Ads. It is public and safe to print      |
-| `verified`   | Whether the `doctor` checks passed. `null` with `needs_ids`          |
+| Field                   | Description                                                                                                        |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `status`                | `saved`, or `needs_ids` when a client id, team id or key id is neither given nor saved                             |
+| `keyCreated`            | `true` when this run created or replaced the key pair                                                              |
+| `publicKey`             | The PEM to paste into Apple Ads. It is public and safe to print                                                    |
+| `verified`              | Whether the `doctor` checks passed. `null` with `needs_ids`                                                        |
+| `shadowedByEnvironment` | `true` when `ASO_TRACKER_APPLE_ADS_*` variables are set, so other commands will use them instead of the saved file |
 
 Without `--json` or `--jsonl`, `setup` prints the public key and the next step instead of a table.
 
-It exits 0 when the credentials are saved and verified, or with `needs_ids`. When a check fails after saving, it exits 2 with that check's error code, such as `auth_failed`. The credentials stay saved, so once the problem is fixed in Apple Ads, `apple doctor` confirms it without running `setup` again.
+It exits 0 when the credentials are saved and verified, or with `needs_ids`. A check that fails after saving is an `item` error keyed by `check`, with that check's code, such as `auth_failed` or `network_error`, next to the result with `verified: false`. That is exit 4, like any partial result. The credentials stay saved, so once the problem is fixed in Apple Ads, `apple doctor` confirms it without running `setup` again. Failing to write the files is a `command` error with `config_error`, exit 2, and nothing is saved.
 
 ### `apple logout`
 
@@ -277,7 +279,7 @@ It exits 0 when the credentials are saved and verified, or with `needs_ids`. Whe
 aso-tracker apple logout
 ```
 
-Deletes the saved credentials and private key. It can't revoke the key at Apple: remove it under Account Settings → API to do that. Environment variables are not affected.
+Deletes the saved credentials and private key. It can't revoke the key at Apple: remove it under Account Settings → API to do that. Environment variables are not affected, and when any `ASO_TRACKER_APPLE_ADS_*` variable is set it warns on stderr that the other commands will keep using them.
 
 ```json
 {
@@ -294,7 +296,7 @@ Deletes the saved credentials and private key. It can't revoke the key at Apple:
 
 Only the Apple Ads commands need credentials. They come from one of two places:
 
-1. **Environment variables.** When any `ASO_TRACKER_APPLE_ADS_*` variable is set, the saved file is ignored completely, so a CI job or the plugin never mixes its values with a developer's saved ones.
+1. **Environment variables.** When any `ASO_TRACKER_APPLE_ADS_*` variable is set, the saved file is ignored completely, so a CI job or the plugin never mixes its values with a developer's saved ones. The one exception is `setup`, which always checks the credentials it has just saved.
 2. **The saved file** written by `apple setup`.
 
 `doctor` reports which one was used.
@@ -443,12 +445,12 @@ An error line:
 }
 ```
 
-| Field     | Description                                                                                                                                                                                                                                       |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `scope`   | `item`: one item failed and the others went on. `command`: a fatal error that stopped the whole command                                                                                                                                           |
-| `code`    | One of the codes below                                                                                                                                                                                                                            |
-| `message` | Human-readable explanation                                                                                                                                                                                                                        |
-| item keys | For `item` errors, the fields that identify the item: `term` and `country` for `rank`; `term`, `country` and `period` for `popularity`; `country` and `period` for `top-terms`; `country` for `apps search`; `appId` and `country` for `apps get` |
+| Field     | Description                                                                                                                                                                                                                                                            |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scope`   | `item`: one item failed and the others went on. `command`: a fatal error that stopped the whole command                                                                                                                                                                |
+| `code`    | One of the codes below                                                                                                                                                                                                                                                 |
+| `message` | Human-readable explanation                                                                                                                                                                                                                                             |
+| item keys | For `item` errors, the fields that identify the item: `term` and `country` for `rank`; `term`, `country` and `period` for `popularity`; `country` and `period` for `top-terms`; `country` for `apps search`; `appId` and `country` for `apps get`; `check` for `setup` |
 
 Readers must use `scope`, not the presence of item keys, to tell the two apart. In `--jsonl`, every line carries the envelope's `appId`, including `command` errors. When one failed request covers several items, for example one popularity request for every term in a country, each affected item gets its own `item` error.
 
