@@ -141,6 +141,35 @@ describe('apple popularity', () => {
     }
   });
 
+  it('dates weeks by their Sunday when the first week has no row', async () => {
+    const fake = fakeAppleAds({
+      popularity: () => [
+        row('quiz', '2026-11-29', 5),
+        row('quiz', '2026-12-06', 3),
+      ],
+    });
+    const { json } = await run(
+      [
+        'popularity',
+        'quiz',
+        '--genre',
+        'games',
+        '--from',
+        '2026-11-22',
+        '--to',
+        '2026-12-12',
+      ],
+      { fake },
+    );
+    expect(json).toMatchObject({
+      results: [
+        { period: { start: '2026-11-22' }, status: 'not_in_top_terms' },
+        { period: { start: '2026-11-29' }, genreRank: 5 },
+        { period: { start: '2026-12-06' }, genreRank: 3 },
+      ],
+    });
+  });
+
   it('reports a failed country as item errors and keeps the others', async () => {
     const fake = fakeAppleAds({
       popularity: ({ body }) =>

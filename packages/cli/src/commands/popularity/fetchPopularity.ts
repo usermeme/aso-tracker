@@ -140,22 +140,17 @@ export interface PeriodRow {
 }
 
 /**
- * How many days a weekly row's `week` lies after the week's Sunday. Apple's docs say both 0 (the Sunday that
- * starts the week) and 7 (the Sunday after it ends). One response uses one convention: a `week` equal to the
- * first period's start can only mean 0, one a week past the last period can only mean 7, and with neither the
- * field reference's 7 is assumed.
+ * How many days a weekly row's `week` lies after the week's Sunday. A real account dates rows by the Sunday that
+ * starts the week (0), which is assumed. Apple's field reference says the Sunday after it ends (7); only that
+ * convention can produce a `week` past the last requested period, so such a row switches the response to 7.
  */
 const weekOffsetDays = (
   rows: readonly PopularityRow[],
   periods: readonly Period[],
 ): number => {
-  const weeks = new Set(rows.map((row) => row.week));
-  const first = periods[0];
   const last = periods.at(-1);
-  if (last && weeks.has(addDays(last.start, DAYS_PER_WEEK))) {
-    return DAYS_PER_WEEK;
-  }
-  return first && weeks.has(first.start) ? 0 : DAYS_PER_WEEK;
+  const afterLast = last && addDays(last.start, DAYS_PER_WEEK);
+  return rows.some((row) => row.week === afterLast) ? DAYS_PER_WEEK : 0;
 };
 
 /** Pairs each row with the requested period it belongs to, dropping rows outside them. */
