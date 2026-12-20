@@ -6,7 +6,7 @@ import { registerGenresCommand } from './registerGenresCommand.js';
 const run = async (argv: string[]) => {
   const output = { stderr: '', stdout: '' };
   const exitCode = await runCli({
-    argv,
+    argv: ['apple', ...argv],
     commands: [registerGenresCommand],
     deps: {
       io: {
