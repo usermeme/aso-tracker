@@ -1,12 +1,12 @@
 # aso-tracker CLI (v1 spec)
 
-`aso-tracker` is a stateless command-line tool. It fetches App Store keyword data from official sources and prints it. It stores nothing: no database, no tracked terms, no config file. Keeping history, scheduling collection and analysing trends belong to the tools that call it (the Claude plugin, or an app).
+`aso-tracker` is a stateless command-line tool. It fetches App Store keyword data from official sources and prints it. It stores nothing but the Apple Ads credentials that `apple setup` saves: no database, no tracked terms, no results. Keeping history, scheduling collection and analysing trends belong to the tools that call it (the Claude plugin, or an app).
 
 ## Principles
 
 - **Official sources only.** The Apple Ads Platform API v1 provides popularity. The iTunes Search and Lookup APIs provide rank and app data. No unofficial endpoints and no scraping.
 - **stdout is data, stderr is everything else.** Progress, notes and warnings go to stderr, so piping into a file always gives clean data.
-- **Credentials come from environment variables only.** The private key is never printed or logged.
+- **Credentials come from environment variables or the file `apple setup` writes.** The private key is never printed or logged.
 - **The JSON format is a contract.** The plugin and any app depend on it. Breaking changes bump `schemaVersion`.
 
 ## Usage
@@ -33,16 +33,18 @@ Wherever a command takes terms, they can be given as positional arguments, or as
 
 ## Commands
 
-| Command             | Source                 | Credentials |
-| ------------------- | ---------------------- | ----------- |
-| `apple rank`        | iTunes Search API      | none        |
-| `apple popularity`  | Apple Ads Platform API | required    |
-| `apple top-terms`   | Apple Ads Platform API | required    |
-| `apple apps search` | iTunes Search API      | none        |
-| `apple apps get`    | iTunes Lookup API      | none        |
-| `apple genres`      | bundled list (offline) | none        |
-| `apple accounts`    | Apple Ads Platform API | required    |
-| `apple doctor`      | Apple Ads Platform API | required    |
+| Command             | Source                             | Credentials  |
+| ------------------- | ---------------------------------- | ------------ |
+| `apple rank`        | iTunes Search API                  | none         |
+| `apple popularity`  | Apple Ads Platform API             | required     |
+| `apple top-terms`   | Apple Ads Platform API             | required     |
+| `apple apps search` | iTunes Search API                  | none         |
+| `apple apps get`    | iTunes Lookup API                  | none         |
+| `apple genres`      | bundled list (offline)             | none         |
+| `apple accounts`    | Apple Ads Platform API             | required     |
+| `apple doctor`      | Apple Ads Platform API             | required     |
+| `apple setup`       | local, then Apple Ads Platform API | creates them |
+| `apple logout`      | local                              | none         |
 
 ### `apple rank`
 
@@ -231,11 +233,84 @@ Lists the Apple Ads accounts the API user can access (`GET /v1/me` and `GET /v1/
 aso-tracker apple doctor
 ```
 
-Runs each check and reports pass or fail: the environment variables are set, the private key is readable, the JWT is signed, a token is issued, and the ad account is reachable. It exits 2 if any check fails.
+Runs each check and reports pass or fail: credentials are found (and whether they came from environment variables or the saved file), the private key is readable, the JWT is signed, a token is issued, and the ad account is reachable. It exits 2 if any check fails.
 
-## Environment variables
+### `apple setup`
 
-Only the Apple Ads commands need these.
+```
+aso-tracker apple setup [--client-id <id>] [--team-id <id>] [--key-id <id>] [--ad-account-id <id>] [--private-key-path <path>] [--new-key] [--no-browser]
+```
+
+Saves Apple Ads credentials, so the other `apple` commands work without environment variables. Apple Ads has no browser sign-in for API clients: each API user uploads a public key and gets three ids back. `setup` does the local half of that:
+
+1. It reuses the saved key pair, or creates an EC P-256 key pair when there is none. `--new-key` replaces it, after which the new public key must be uploaded again. `--private-key-path` imports an existing key instead, copying it into the config directory.
+2. It prints the public key. In a terminal it also opens Apple Ads → Account Settings → API in the browser, where the key is pasted. `--no-browser` skips that.
+3. It takes the client id, team id and key id from the flags. In a terminal it prompts for any that are missing. Without a terminal, as when Claude runs it, missing ids end the command with status `needs_ids`, and a second run passes them as flags.
+4. It saves the ids and runs the `doctor` checks.
+
+Result:
+
+```json
+{
+  "status": "saved",
+  "configDir": "/Users/me/.config/aso-tracker",
+  "keyCreated": false,
+  "publicKey": "-----BEGIN PUBLIC KEY-----\n...\n-----END PUBLIC KEY-----\n",
+  "verified": true
+}
+```
+
+| Field        | Description                                                          |
+| ------------ | -------------------------------------------------------------------- |
+| `status`     | `saved`, or `needs_ids` when the key pair exists but ids are missing |
+| `keyCreated` | `true` when this run created or replaced the key pair                |
+| `publicKey`  | The PEM to paste into Apple Ads. It is public and safe to print      |
+| `verified`   | Whether the `doctor` checks passed. `null` with `needs_ids`          |
+
+Without `--json` or `--jsonl`, `setup` prints the public key and the next step instead of a table.
+
+It exits 0 when the credentials are saved and verified, or with `needs_ids`. When a check fails after saving, it exits 2 with that check's error code, such as `auth_failed`. The credentials stay saved, so once the problem is fixed in Apple Ads, `apple doctor` confirms it without running `setup` again.
+
+### `apple logout`
+
+```
+aso-tracker apple logout
+```
+
+Deletes the saved credentials and private key. It can't revoke the key at Apple: remove it under Account Settings → API to do that. Environment variables are not affected.
+
+```json
+{
+  "removed": [
+    "/Users/me/.config/aso-tracker/apple-ads.json",
+    "/Users/me/.config/aso-tracker/apple-ads-key.pem"
+  ]
+}
+```
+
+`removed` is empty when nothing was saved, and the command still exits 0.
+
+## Credentials
+
+Only the Apple Ads commands need credentials. They come from one of two places:
+
+1. **Environment variables.** When any `ASO_TRACKER_APPLE_ADS_*` variable is set, the saved file is ignored completely, so a CI job or the plugin never mixes its values with a developer's saved ones.
+2. **The saved file** written by `apple setup`.
+
+`doctor` reports which one was used.
+
+### Saved file
+
+`apple setup` writes to `$XDG_CONFIG_HOME/aso-tracker`. Without `XDG_CONFIG_HOME` that is `~/.config/aso-tracker` on macOS and Linux and `%APPDATA%\aso-tracker` on Windows.
+
+| File                | Contents                                                     |
+| ------------------- | ------------------------------------------------------------ |
+| `apple-ads.json`    | `clientId`, `teamId`, `keyId` and the optional `adAccountId` |
+| `apple-ads-key.pem` | The EC private key                                           |
+
+The directory is created with mode 700 and the files with mode 600. These are the only files the CLI writes. It never stores results.
+
+### Environment variables
 
 | Variable                                 | Description                                               |
 | ---------------------------------------- | --------------------------------------------------------- |
@@ -270,7 +345,7 @@ Every command prints the same envelope:
 | `schemaVersion` | Integer. Bumped on breaking changes                                                                                                |
 | `command`       | The command within its store group, e.g. `apps search`                                                                             |
 | `store`         | `apple`, the command group                                                                                                         |
-| `source`        | `itunes-search`, `itunes-lookup`, `apple-ads` or `bundled`                                                                         |
+| `source`        | `itunes-search`, `itunes-lookup`, `apple-ads`, `bundled` or `local` (`setup`, `logout`)                                            |
 | `generatedAt`   | ISO 8601, UTC                                                                                                                      |
 | `app`           | Present when the command was given `--app` and the app was found. `--jsonl` lines still carry the requested `appId` when it wasn't |
 | `results`       | The command's results, in the shapes described above                                                                               |
@@ -379,17 +454,18 @@ Readers must use `scope`, not the presence of item keys, to tell the two apart. 
 
 An unknown id in `apps get` is an `item` error with `not_found`: the other ids still return results (exit 4, or 3 if every id is unknown). Only an unknown app given to `--app`, or an unknown `--genre`, is a `command` error with exit 1.
 
-| Code                  | Meaning                                         |
-| --------------------- | ----------------------------------------------- |
-| `invalid_argument`    | Bad option or value                             |
-| `missing_credentials` | A required environment variable is not set      |
-| `invalid_private_key` | The key can't be read or isn't an EC P-256 key  |
-| `auth_failed`         | Apple rejected the client secret or the token   |
-| `account_not_found`   | No ad account, or more than one and none chosen |
-| `not_found`           | The app or genre doesn't exist                  |
-| `rate_limited`        | The source kept returning 429 after retries     |
-| `upstream_error`      | The source returned an unexpected error         |
-| `network_error`       | The source couldn't be reached                  |
+| Code                  | Meaning                                                                             |
+| --------------------- | ----------------------------------------------------------------------------------- |
+| `invalid_argument`    | Bad option or value                                                                 |
+| `missing_credentials` | No credentials in the environment or the saved file, or a required value is missing |
+| `config_error`        | The saved credentials can't be read, parsed or written                              |
+| `invalid_private_key` | The key can't be read or isn't an EC P-256 key                                      |
+| `auth_failed`         | Apple rejected the client secret or the token                                       |
+| `account_not_found`   | No ad account, or more than one and none chosen                                     |
+| `not_found`           | The app or genre doesn't exist                                                      |
+| `rate_limited`        | The source kept returning 429 after retries                                         |
+| `upstream_error`      | The source returned an unexpected error                                             |
+| `network_error`       | The source couldn't be reached                                                      |
 
 ## Exit codes
 
@@ -425,12 +501,14 @@ aso-tracker apple rank --app 123456 "quiz game" "trivia" --country us,gb --top 1
 aso-tracker apple popularity "quiz game" --app 123456 --from 2026-11-01 --to 2026-12-06 --json
 aso-tracker apple top-terms --genre trivia --country us --limit 50
 cat terms.txt | aso-tracker apple rank --app 123456 - --jsonl >> history.jsonl
+aso-tracker apple setup --client-id SEARCHADS.abc --team-id SEARCHADS.abc --key-id def --json
 ```
 
 ## Not in v1
 
 - Google Play. A `google` command group and the envelope's `store` field leave room for it. The likely first step is importing the Play Console search-terms CSV, the only official Google source.
 - Apple Ads impression share and search-term reports. Both cover only apps you advertise.
+- Storing credentials in the OS keychain. The file needs no native modules, which keeps `npx` light.
 
 ## To verify with real Apple Ads keys
 
@@ -441,3 +519,4 @@ These shape the implementation and may change this spec:
 3. Whether popularity uses the top-level genre (6014 Games) or the subgenre (7018 Trivia). This decides which genre `--app` picks for games.
 4. The value format for `IN` filters, and how many terms one request accepts.
 5. How closely iTunes search positions match the App Store app, compared on a real device for a handful of terms.
+6. The URL of the Apple Ads API settings page that `setup` opens.
