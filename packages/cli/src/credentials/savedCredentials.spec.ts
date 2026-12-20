@@ -1,3 +1,4 @@
+import type * as FsPromises from 'node:fs/promises';
 import {
   mkdir,
   mkdtemp,
@@ -10,7 +11,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   CREDENTIALS_FILE,
@@ -19,6 +20,11 @@ import {
   removeSavedCredentials,
   writeSavedCredentials,
 } from './savedCredentials.js';
+
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const actual = await importOriginal<typeof FsPromises>();
+  return { ...actual, writeFile: vi.fn(actual.writeFile) };
+});
 
 const ids = { clientId: 'SEARCHADS.a', keyId: 'k', teamId: 'SEARCHADS.t' };
 
@@ -129,6 +135,21 @@ describe('saved credentials', () => {
       value: { ids, privateKeyPem: 'OLD' },
     });
     expect(await readdir(configDir)).not.toContain(`${PRIVATE_KEY_FILE}.tmp`);
+  });
+
+  it('removes a partly written temporary file when its write fails', async () => {
+    const actual = await vi.importActual<typeof FsPromises>('node:fs/promises');
+    vi.mocked(writeFile).mockImplementationOnce(async (file) => {
+      await actual.writeFile(file, 'PARTIAL');
+      throw Object.assign(new Error('no space left'), { code: 'ENOSPC' });
+    });
+    expect(
+      await writeSavedCredentials({
+        configDir,
+        credentials: { ids, privateKeyPem: 'NEW' },
+      }),
+    ).toEqual({ status: 'error', message: 'no space left' });
+    expect(await readdir(configDir)).toEqual([]);
   });
 
   it('removes a temporary copy left by an interrupted write', async () => {

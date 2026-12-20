@@ -102,10 +102,22 @@ interface PendingFile {
 
 const toTemporaryPath = (path: string): string => `${path}${TEMPORARY_SUFFIX}`;
 
+/**
+ * Writes one temporary file. Once the stale path is cleared, anything left there after a failed
+ * write (a partial file on ENOSPC, say) was created by this call, so it is removed before rethrowing.
+ */
 const stageFile = async ({ path, text }: PendingFile): Promise<void> => {
   const temporaryPath = toTemporaryPath(path);
   await rm(temporaryPath, { force: true });
-  await writeFile(temporaryPath, text, { flag: 'wx', mode: PRIVATE_FILE_MODE });
+  try {
+    await writeFile(temporaryPath, text, {
+      flag: 'wx',
+      mode: PRIVATE_FILE_MODE,
+    });
+  } catch (error) {
+    await rm(temporaryPath, { force: true });
+    throw error;
+  }
 };
 
 const toPendingFiles = (
