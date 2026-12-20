@@ -9,7 +9,6 @@ export const commandErrorExitCodes = {
   network_error: 3,
   not_found: 1,
   rate_limited: 3,
-  unsupported_store: 1,
   upstream_error: 3,
 } as const;
 
