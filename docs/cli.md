@@ -119,7 +119,7 @@ Apple reports popularity for 15 broad genres, not for every App Store genre:
 
 #### Periods
 
-A date snaps to the period that contains it. Apple publishes a week on the following Monday at 07:00 UTC, and a month on the 5th of the next month. It keeps 65 weeks and 15 months.
+A date snaps to the period that contains it. Apple publishes a week on the following Monday at 07:00 UTC, and a month on the 5th of the next month, with no time given, so the CLI waits until the 6th. It keeps 65 weeks and 15 months.
 
 - **Only `--to`:** `--from` takes the same period, so one period is returned.
 - **`--from` after `--to`:** exits 1 with `invalid_argument`. The range is not swapped.

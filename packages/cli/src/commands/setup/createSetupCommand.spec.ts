@@ -12,6 +12,7 @@ import {
   readSavedCredentials,
 } from '../../credentials/savedCredentials.js';
 import { runCli } from '../../program/runCli.js';
+import { fakeAppleAds } from '../../testing/fakeAppleAds.js';
 import { createSetupCommand } from './createSetupCommand.js';
 
 const ID_FLAGS = [
@@ -27,7 +28,14 @@ interface RunOptions {
   answers?: string[];
   env?: Env;
   interactive?: boolean;
+  tokenStatus?: number;
 }
+
+const appleAdsDeps = (tokenStatus = 200) => ({
+  fetch: fakeAppleAds({ tokenStatus }).fetch,
+  now: () => new Date('2026-12-20T10:00:00Z'),
+  sleep: () => Promise.resolve(),
+});
 
 let configDir: string;
 
@@ -50,6 +58,7 @@ const run = async (argv: string[], options: RunOptions = {}) => {
     argv: ['apple', 'setup', ...argv],
     commands: [
       createSetupCommand({
+        ...appleAdsDeps(options.tokenStatus),
         configDir,
         env: options.env ?? {},
         interactive: options.interactive ?? false,
@@ -191,6 +200,7 @@ describe('apple setup in a terminal', () => {
       argv: ['apple', 'setup'],
       commands: [
         createSetupCommand({
+          ...appleAdsDeps(),
           configDir,
           env: {},
           interactive: true,
@@ -232,6 +242,21 @@ describe('apple setup in a terminal', () => {
       interactive: true,
     });
     expect(prompt).not.toHaveBeenCalled();
+  });
+});
+
+describe('apple setup checks', () => {
+  it('saves but reports the failed check when Apple rejects the ids', async () => {
+    await run([]);
+    const { exitCode, stdout } = await run([...ID_FLAGS, '--json'], {
+      tokenStatus: 400,
+    });
+    expect(exitCode).toBe(4);
+    expect(parseResult(stdout)).toMatchObject({
+      results: [{ status: 'saved', verified: false }],
+      errors: [{ scope: 'item', code: 'auth_failed', check: 'token' }],
+    });
+    expect((await readSaved()).ids.clientId).toBe('SEARCHADS.client');
   });
 });
 

@@ -4,6 +4,8 @@ export type SourceErrorCode =
 export interface SourceError {
   code: SourceErrorCode;
   message: string;
+  /** The HTTP status and the start of the body, when the source answered with an error status. */
+  response?: { body: string; status: number };
 }
 
 /** The outcome of a call to a data source: expected failures are data, not exceptions. */

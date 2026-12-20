@@ -45,9 +45,12 @@ try {
         platform: process.platform,
       }),
       env: process.env,
+      fetch,
       interactive: process.stdin.isTTY && process.stderr.isTTY,
+      now: () => new Date(),
       openUrl: createOpenUrl(process.platform),
       prompt,
+      sleep,
     }),
     deps: {
       io,
