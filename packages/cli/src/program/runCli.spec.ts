@@ -73,6 +73,7 @@ describe('runCli', () => {
 
   it('accepts global options after the command', async () => {
     const { exitCode, stdout } = await run([
+      'apple',
       'echo',
       'quiz',
       '--country',
@@ -93,31 +94,17 @@ describe('runCli', () => {
   });
 
   it.each([
-    ['an unknown option', ['echo', '--nope']],
-    ['an invalid country', ['echo', '--country', 'usa']],
-    ['both --json and --jsonl', ['echo', '--json', '--jsonl']],
+    ['an unknown option', ['apple', 'echo', '--nope']],
+    ['an invalid country', ['apple', 'echo', '--country', 'usa']],
+    ['both --json and --jsonl', ['apple', 'echo', '--json', '--jsonl']],
+    ['a command outside its store group', ['echo', 'quiz']],
   ])('exits 1 with empty stdout for %s', async (_, argv) => {
     expect(await run(argv)).toMatchObject({ exitCode: 1, stdout: '' });
   });
 
-  it('prints a command error envelope for --store google', async () => {
-    const { exitCode, stdout } = await run([
-      'echo',
-      'quiz',
-      '--store',
-      'google',
-      '--json',
-    ]);
-    expect(exitCode).toBe(1);
-    expect(JSON.parse(stdout)).toMatchObject({
-      store: 'google',
-      results: [],
-      errors: [{ scope: 'command', code: 'unsupported_store' }],
-    });
-  });
-
   it('prints a command error line when the work throws a CliError', async () => {
     const { exitCode, stderr, stdout } = await run([
+      'apple',
       'echo',
       '--fail',
       '--jsonl',

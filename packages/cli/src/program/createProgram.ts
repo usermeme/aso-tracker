@@ -5,6 +5,7 @@ import type { CommandDeps, GlobalOptions } from '../command/runCommand.js';
 export interface RegisterCommandProps {
   deps: CommandDeps;
   getGlobalOptions: () => GlobalOptions;
+  /** The store group the command is added to, such as `aso-tracker apple`. */
   program: Command;
   setExitCode: (exitCode: number) => void;
 }
@@ -17,6 +18,8 @@ interface CreateProgramProps {
   setExitCode: (exitCode: number) => void;
   version: string;
 }
+
+const APPLE_STORE = 'apple';
 
 const COUNTRY_CODE = /^[a-z]{2}$/;
 
@@ -52,20 +55,21 @@ export const createProgram = ({
       new Option('--jsonl', 'print one JSON object per result or error'),
     )
     .addOption(
-      new Option('--store <name>', 'app store')
-        .choices(['apple', 'google'])
-        .default('apple'),
-    )
-    .addOption(
       new Option('--country <list>', 'storefront codes, comma-separated')
         .argParser(parseCountries)
         .default(['us'], 'us'),
     )
     .configureOutput({ writeErr: deps.io.stderr, writeOut: deps.io.stdout })
     .exitOverride();
-  const getGlobalOptions = () => program.opts<GlobalOptions>();
+  const appleCommands = program
+    .command(APPLE_STORE)
+    .description('App Store: iTunes and Apple Ads');
+  const getGlobalOptions = (): GlobalOptions => ({
+    ...program.opts<Omit<GlobalOptions, 'store'>>(),
+    store: APPLE_STORE,
+  });
   commands.forEach((register) => {
-    register({ deps, getGlobalOptions, program, setExitCode });
+    register({ deps, getGlobalOptions, program: appleCommands, setExitCode });
   });
   return program;
 };

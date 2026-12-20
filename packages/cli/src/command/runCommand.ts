@@ -17,6 +17,7 @@ import {
   renderOutput,
 } from '../output/renderOutput.js';
 
+/** The root options, plus the store of the command group the command runs in. */
 export interface GlobalOptions {
   country: string[];
   json?: boolean;
@@ -52,13 +53,9 @@ const getOutputMode = ({ json, jsonl }: GlobalOptions): OutputMode => {
 };
 
 const collectOutcome = async <Result extends object>(
-  store: Store,
   work: () => Promise<CommandOutcome<Result>>,
 ): Promise<CommandOutcome<Result>> => {
   try {
-    if (store !== 'apple') {
-      throw new CliError('unsupported_store', `${store} is not supported yet`);
-    }
     return await work();
   } catch (error) {
     if (!(error instanceof CliError)) {
@@ -78,10 +75,7 @@ export const runCommand = async <Result extends object>({
   work,
 }: RunCommandProps<Result>): Promise<number> => {
   const generatedAt = deps.now().toISOString();
-  const { app, errors, results } = await collectOutcome(
-    globalOptions.store,
-    work,
-  );
+  const { app, errors, results } = await collectOutcome(work);
   renderOutput({
     columns,
     envelope: {
