@@ -73,6 +73,6 @@ export const resolveGenre = (input: string): Genre => {
   const hint =
     suggestions.length > 0
       ? `did you mean ${suggestions.join(', ')}?`
-      : 'run "aso-tracker genres" to list them';
+      : 'run "aso-tracker apple genres" to list them';
   throw new CliError('not_found', `unknown genre "${input}": ${hint}`);
 };
