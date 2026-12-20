@@ -3,7 +3,7 @@
 A stateless command-line tool for App Store keyword research. It fetches search rank and app data from Apple's official APIs and prints them as a table, JSON or JSON Lines. It stores nothing: no database, no config file, no tracked terms. Keeping history is the job of whatever calls it, such as a cron job appending to a file, a Claude plugin or an app.
 
 ```sh
-npx aso-tracker apple rank --app 570060128 "language learning" "learn spanish"
+npx aso-tracker apple rank --app 570060128 "language learning" "learn spanish" --top 1
 ```
 
 ```
