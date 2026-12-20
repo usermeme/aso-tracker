@@ -1,6 +1,6 @@
 ---
 name: research-keywords
-description: Find App Store keywords and competitors for an iOS app. Use when the user wants keyword ideas, wants to know who ranks for a term, or wants to compare their app with competitors.
+description: Find App Store keywords and competitors for an iOS app. Use when the user wants keyword ideas, search popularity or volume of terms, wants to know who ranks for a term, or wants to compare their app with competitors.
 ---
 
 # Research keywords
@@ -37,4 +37,22 @@ Check the candidates with `rank` and favour terms where the app already ranks in
 
 ## Search popularity
 
-How often a term is searched comes from Apple Ads, which needs credentials. The `popularity` and `top-terms` commands are not released yet. Until they are, judge demand from the competitors that rank for a term. To prepare, see the `connect-apple-ads` skill.
+How often a term is searched comes from Apple Ads and needs credentials. Check them first with `npx -y aso-tracker apple doctor --json`; if a check fails, use the `connect-apple-ads` skill. Without credentials, judge demand from the competitors that rank for a term.
+
+Popularity of candidate terms, in the app's genre:
+
+```sh
+npx -y aso-tracker apple popularity --app <appId> "<term>" "<term>" --json
+```
+
+- `popularity` (1–100) and `popularityLevel` (1–5) compare a term with every search in the country; `genrePopularity` and `genreRank` compare it within the genre.
+- `not_in_top_terms` means the term isn't among the genre's 500 most-searched terms: low volume, but often less competition.
+- Add `--from` and `--to` (dates) to see a trend, and `--granularity monthly` for longer ones.
+
+Ideas from what people search most in the genre:
+
+```sh
+npx -y aso-tracker apple top-terms --app <appId> --limit 100 --json
+```
+
+The best candidates combine high popularity with a rank the app can reach: check them with `rank` and favour terms where the app is already in the top 50, or where the leaders are weak.

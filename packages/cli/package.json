@@ -1,12 +1,14 @@
 {
   "name": "aso-tracker",
   "version": "0.1.0",
-  "description": "Stateless CLI for App Store keyword research from official Apple APIs: search rank and app data, as tables or JSON.",
+  "description": "Stateless CLI for App Store keyword research from official Apple APIs: search rank, keyword popularity (Apple Ads) and app data, as tables or JSON.",
   "keywords": [
     "aso",
     "app-store-optimization",
     "app-store",
     "keyword-tracking",
+    "keyword-popularity",
+    "apple-ads",
     "cli"
   ],
   "homepage": "https://github.com/usermeme/aso-tracker#readme",

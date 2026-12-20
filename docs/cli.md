@@ -4,7 +4,7 @@
 
 ## Principles
 
-- **Official sources only.** The Apple Ads Platform API v1 provides popularity. The iTunes Search and Lookup APIs provide rank and app data. No unofficial endpoints and no scraping.
+- **Official sources only.** The [Apple Ads Platform API](https://developer.apple.com/documentation/apple-ads-platform-api) provides popularity. The iTunes Search and Lookup APIs provide rank and app data. No unofficial endpoints and no scraping.
 - **stdout is data, stderr is everything else.** Progress, notes and warnings go to stderr, so piping into a file always gives clean data.
 - **Credentials come from environment variables or the file `apple setup` writes.** The private key is never printed or logged.
 - **The JSON format is a contract.** The plugin and any app depend on it. Breaking changes bump `schemaVersion`.
@@ -15,7 +15,7 @@
 aso-tracker <store> <command> [options]
 ```
 
-Commands are grouped by store, because each store has its own sources and options. v1 has the `apple` group. A `google` group is planned.
+Commands are grouped by store, because each store has its own sources and options. v1 has the `apple` group only.
 
 ### Global options
 
@@ -92,30 +92,43 @@ Result, one per term × country:
 Returns the weekly or monthly search popularity of terms in a genre and country.
 
 ```
-aso-tracker apple popularity [terms...] (--app <id> | --genre <id|name>) [--from <date>] [--to <date>] [--granularity weekly|monthly]
+aso-tracker apple popularity [terms...] (--app <id> | --genre <genre>) [--from <date>] [--to <date>] [--granularity weekly|monthly]
 ```
 
-| Option               | Description                                                            |
-| -------------------- | ---------------------------------------------------------------------- |
-| `--app <id>`         | Use the app's genre, looked up with one iTunes Lookup request          |
-| `--genre <id\|name>` | Use this genre, by id (`7018`) or name (`trivia`)                      |
-| `--from <date>`      | First period (default: `--to` if given, else the last complete period) |
-| `--to <date>`        | Last period (default: same as `--from`)                                |
-| `--granularity`      | `weekly` (Sunday–Saturday, UTC) or `monthly` (default `weekly`)        |
+| Option            | Description                                                               |
+| ----------------- | ------------------------------------------------------------------------- |
+| `--app <id>`      | Use the app's genre, looked up with one iTunes Lookup request             |
+| `--genre <genre>` | A popularity genre (`games`), or an App Store genre that maps to one      |
+| `--from <date>`   | First period (default: `--to` if given, else the latest available period) |
+| `--to <date>`     | Last period (default: same as `--from`)                                   |
+| `--granularity`   | `weekly` (Sunday–Saturday, UTC) or `monthly` (default `weekly`)           |
 
 At least one of `--app` and `--genre` is required.
 
-- **Only `--app`:** the app's genre is used. The envelope includes an `app` block.
-- **Only `--genre`:** no app lookup. The genre must be in the bundled list, or the command exits 1 with a "did you mean" hint.
-- **Both:** `--genre` wins, and the app is still looked up for the `app` block. If the genre isn't one of the app's genres, a note goes to stderr. This is not an error.
+#### Genres
 
-A date snaps to the period that contains it. Popularity data can be fetched for past periods.
+Apple reports popularity for 15 broad genres, not for every App Store genre:
+
+`business`, `education`, `entertainment`, `finance`, `food-drink`, `games`, `health-fitness`, `lifestyle`, `new-publication`, `photo-video`, `productivity-utilities`, `shopping`, `social-networking`, `sports`, `travel`
+
+`--genre` takes one of these names, or any App Store genre that `apple genres` lists, by id, slug or name, which is mapped to its popularity genre: every game subgenre maps to `games`, `productivity` and `utilities` both map to `productivity-utilities`, and `new-publication`, a catch-all for reading and news, takes `books`, `magazines-newspapers`, `news`, `reference` and `weather`. App Store genres with no popularity genre, such as `music` or `medical`, show `null` in `apple genres` and are an `invalid_argument` error.
+
+- **Only `--app`:** the app's primary genre is used, or its first other genre that maps to a popularity genre. The envelope includes an `app` block. An app with no such genre is an `invalid_argument` error asking for `--genre`.
+- **Only `--genre`:** no app lookup.
+- **Both:** `--genre` wins, and the app is still looked up for the `app` block. If none of the app's genres maps to that popularity genre, a note goes to stderr. This is not an error.
+
+#### Periods
+
+A date snaps to the period that contains it. Apple publishes a week on the following Monday at 07:00 UTC, and a month on the 5th of the next month, with no time given, so the CLI waits until the 6th. It keeps 65 weeks and 15 months.
 
 - **Only `--to`:** `--from` takes the same period, so one period is returned.
 - **`--from` after `--to`:** exits 1 with `invalid_argument`. The range is not swapped.
-- **A period that isn't complete yet** (the current week or month, or a future one): exits 1 with `invalid_argument`, naming the last complete period. Partial weeks are never returned.
+- **A period not published yet** (the current week or month, a future one, or last week before Monday 07:00 UTC): exits 1 with `invalid_argument`, naming the latest available period. Partial weeks are never returned.
+- **A period older than Apple keeps:** exits 1 with `invalid_argument`, naming the oldest available period.
 
-Apple's data covers only the most popular terms in each genre and country. A term outside that set gets the status `not_in_top_terms`.
+#### Results
+
+Apple's data covers only the up to 500 most-searched terms in each genre and country, and only terms with at least 500 searches in the period. A term outside that set gets the status `not_in_top_terms`. Terms are matched ignoring case, and results use the lowercase form.
 
 Result, one per term × country × period:
 
@@ -123,7 +136,7 @@ Result, one per term × country × period:
 {
   "term": "quiz game",
   "country": "us",
-  "genreId": 7018,
+  "genre": "games",
   "period": {
     "granularity": "weekly",
     "start": "2026-12-06",
@@ -139,27 +152,30 @@ Result, one per term × country × period:
 
 | Field             | Description                                                                                            |
 | ----------------- | ------------------------------------------------------------------------------------------------------ |
+| `genre`           | The popularity genre the data is for                                                                   |
 | `status`          | `found` or `not_in_top_terms`                                                                          |
-| `popularity`      | 1–100 across the whole country (`searchPopularity1to100`)                                              |
-| `popularityLevel` | 1–5 (`searchPopularity1to5`)                                                                           |
+| `popularity`      | 1–100 across every genre in the country (`searchPopularity1to100`)                                     |
+| `popularityLevel` | 1–5 across every genre in the country, as shown in Apple Ads (`searchPopularity1to5`)                  |
 | `genrePopularity` | 1–100 within the genre (`searchPopularityInGenre`)                                                     |
 | `genreRank`       | 1–500: the term's rank among the genre's most-searched terms (`rankInGenre`). It is not the app's rank |
 
 Every metric is `null` when `status` is `not_in_top_terms`.
 
+One request is made per country, covering every term and period, and failures are reported per country: each term × period in that country gets an `item` error.
+
 ### `apple top-terms`
 
-Returns the most popular search terms in a genre and country. It uses the same endpoint as `popularity`, without a term filter.
+Returns the most-searched terms in a genre and country. It uses the same endpoint as `popularity`, without a term filter.
 
 ```
-aso-tracker apple top-terms (--app <id> | --genre <id|name>) [--limit <n>] [--from <date>] [--to <date>] [--granularity weekly|monthly]
+aso-tracker apple top-terms (--app <id> | --genre <genre>) [--limit <n>] [--from <date>] [--to <date>] [--granularity weekly|monthly]
 ```
 
-| Option        | Description                          |
-| ------------- | ------------------------------------ |
-| `--limit <n>` | Number of terms (1–500, default 100) |
+| Option        | Description                                       |
+| ------------- | ------------------------------------------------- |
+| `--limit <n>` | Terms per country and period (1–500, default 100) |
 
-`--app`, `--genre` and the date options work as in `popularity`. Results have the same shape as `popularity` results, sorted by `genreRank`.
+`--app`, `--genre` and the date options work as in `popularity`. Results have the same shape as `popularity` results, always with status `found`, sorted by country, period and `genreRank`.
 
 ### `apple apps search`
 
@@ -202,12 +218,18 @@ aso-tracker apple genres [--search <text>]
 Lists App Store genres from a list bundled with the CLI, taken from Apple's genre service: the top-level genres and the game subgenres. No network call. `--search` keeps genres whose name or slug contains the text, ignoring case.
 
 ```json
-{ "genreId": 7018, "name": "Trivia", "slug": "games-trivia", "parentId": 6014 }
+{
+  "genreId": 7018,
+  "name": "Trivia",
+  "slug": "games-trivia",
+  "parentId": 6014,
+  "popularityGenre": "games"
+}
 ```
 
-Every genre has a unique slug. Subgenres are prefixed with their parent's slug, so `games-music` (7011) and `music` (6011) stay distinct.
+Every genre has a unique slug. Subgenres are prefixed with their parent's slug, so `games-music` (7011) and `music` (6011) stay distinct. `popularityGenre` is the genre `popularity` and `top-terms` use for it, or `null` when Apple reports none.
 
-`--genre` in `popularity` and `top-terms` accepts an id (`7018`), a slug (`games-trivia`) or a subgenre name that is unambiguous (`trivia`). An exact slug wins, so `music` is 6011. Anything else is a `not_found` command error that suggests close matches.
+`--genre` in `popularity` and `top-terms` accepts a popularity genre name (`games`), or an App Store genre by id (`7018`), slug (`games-trivia`) or unambiguous name (`trivia`). A popularity genre name wins, then an exact slug, so `music` is 6011. Anything else is a `not_found` command error that suggests close matches.
 
 ### `apple accounts`
 
@@ -215,15 +237,14 @@ Every genre has a unique slug. Subgenres are prefixed with their parent's slug, 
 aso-tracker apple accounts
 ```
 
-Lists the Apple Ads accounts the API user can access (`GET /v1/me` and `GET /v1/acls`).
+Lists the Apple Ads ad accounts the API user can access, with the user's roles (`GET /v1/acls`).
 
 ```json
 {
   "adAccountId": 1234567,
   "name": "Example Org",
-  "roles": ["API Read Only"],
-  "currency": "USD",
-  "timeZone": "UTC"
+  "orgId": 7654321,
+  "roles": ["API Account Read Only"]
 }
 ```
 
@@ -233,7 +254,23 @@ Lists the Apple Ads accounts the API user can access (`GET /v1/me` and `GET /v1/
 aso-tracker apple doctor
 ```
 
-Runs each check and reports pass or fail: `credentials` are found (and whether they came from environment variables or the saved file), the `private_key` is readable, the `client_secret` JWT is signed, a `token` is issued, and the `ad_account` is reachable. It exits 2 if any check fails.
+Runs each check in order and reports it, stopping at the first failure because each check needs the one before:
+
+| Check           | Passes when                                                                     |
+| --------------- | ------------------------------------------------------------------------------- |
+| `credentials`   | The client id, team id and key id are set, in the environment or the saved file |
+| `private_key`   | The private key can be read and is an EC P-256 key                              |
+| `client_secret` | The client secret JWT is signed                                                 |
+| `token`         | Apple issues an access token for it                                             |
+| `ad_account`    | The chosen ad account, or the only one, is accessible                           |
+
+Result, one per check that ran:
+
+```json
+{ "check": "token", "status": "pass", "detail": "token issued" }
+```
+
+`status` is `pass` or `fail`. The `credentials` detail says whether they came from the environment or the saved file, and the `ad_account` detail names the account. A failed check is also an `item` error with its `check` key, and the command exits 2 when any check fails.
 
 ### `apple setup`
 
@@ -246,7 +283,7 @@ Saves Apple Ads credentials, so the other `apple` commands work without environm
 1. It reuses the saved key pair, or creates an EC P-256 key pair when there is none. `--new-key` replaces it, after which the new public key must be uploaded again. `--private-key-path` imports an existing key instead, copying it into the config directory. Giving both is an `invalid_argument` error.
 2. It prints the public key. In a terminal it also opens Apple Ads → Account Settings → API in the browser, where the key is pasted. `--no-browser` skips that.
 3. It collects the client id, team id and key id. A flag replaces a saved id, and a saved id is kept when its flag is missing, so `setup --ad-account-id 42` changes only the account. `--ad-account-id auto` removes the saved account id, so the account is picked automatically again when the API user can access exactly one. A new or imported key drops the saved key id, because a key id belongs to one public key, unless `--key-id` is given in the same run. In a terminal it prompts for any id that is still missing. Without a terminal, as when Claude runs it, it saves the key pair and the ids it has, then ends with status `needs_ids`, and a second run passes the rest as flags.
-4. It saves the ids and runs the `doctor` checks against the saved credentials, even when environment variables are set. Until `doctor` ships, only the local checks run (`credentials` and `private_key`), so a wrong id is found by the first Apple Ads command rather than by `setup`. When any `ASO_TRACKER_APPLE_ADS_*` variable is set, it also warns on stderr that the variables override the saved file.
+4. It saves the ids and runs the `doctor` checks against the saved credentials, even when environment variables are set. When any `ASO_TRACKER_APPLE_ADS_*` variable is set, it also warns on stderr that the variables override the saved file.
 
 Result:
 
@@ -400,7 +437,7 @@ A `popularity` result line, given `--app`:
   "appId": 123456,
   "term": "quiz game",
   "country": "us",
-  "genreId": 7018,
+  "genre": "games",
   "period": {
     "granularity": "weekly",
     "start": "2026-12-06",
@@ -445,16 +482,18 @@ An error line:
 }
 ```
 
-| Field     | Description                                                                                                                                                                                                                                                            |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `scope`   | `item`: one item failed and the others went on. `command`: a fatal error that stopped the whole command                                                                                                                                                                |
-| `code`    | One of the codes below                                                                                                                                                                                                                                                 |
-| `message` | Human-readable explanation                                                                                                                                                                                                                                             |
-| item keys | For `item` errors, the fields that identify the item: `term` and `country` for `rank`; `term`, `country` and `period` for `popularity`; `country` and `period` for `top-terms`; `country` for `apps search`; `appId` and `country` for `apps get`; `check` for `setup` |
+| Field     | Description                                                                                                                                                                                                                                                                         |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scope`   | `item`: one item failed and the others went on. `command`: a fatal error that stopped the whole command                                                                                                                                                                             |
+| `code`    | One of the codes below                                                                                                                                                                                                                                                              |
+| `message` | Human-readable explanation                                                                                                                                                                                                                                                          |
+| item keys | For `item` errors, the fields that identify the item: `term` and `country` for `rank`; `term`, `country` and `period` for `popularity`; `country` and `period` for `top-terms`; `country` for `apps search`; `appId` and `country` for `apps get`; `check` for `setup` and `doctor` |
 
 Readers must use `scope`, not the presence of item keys, to tell the two apart. In `--jsonl`, every line carries the envelope's `appId`, including `command` errors. When one failed request covers several items, for example one popularity request for every term in a country, each affected item gets its own `item` error.
 
 An unknown id in `apps get` is an `item` error with `not_found`: the other ids still return results (exit 4, or 3 if every id is unknown). Only an unknown app given to `--app`, or an unknown `--genre`, is a `command` error with exit 1.
+
+`doctor` is the exception to exits 3 and 4: a failed check is an `item` error, but the command exits 2.
 
 | Code                  | Meaning                                                                             |
 | --------------------- | ----------------------------------------------------------------------------------- |
@@ -501,24 +540,27 @@ Arguments that can't be parsed at all (an unknown command or option, a missing r
 ```sh
 aso-tracker apple rank --app 123456 "quiz game" "trivia" --country us,gb --top 10
 aso-tracker apple popularity "quiz game" --app 123456 --from 2026-11-01 --to 2026-12-06 --json
-aso-tracker apple top-terms --genre trivia --country us --limit 50
+aso-tracker apple top-terms --genre games --country us --limit 50
 cat terms.txt | aso-tracker apple rank --app 123456 - --jsonl >> history.jsonl
 aso-tracker apple setup --client-id SEARCHADS.abc --team-id SEARCHADS.abc --key-id def --json
 ```
 
 ## Not in v1
 
-- Google Play. A `google` command group and the envelope's `store` field leave room for it. The likely first step is importing the Play Console search-terms CSV, the only official Google source.
+- Google Play. Google has no official API for search rank or popularity, so there is no `google` group. The envelope's `store` field leaves room for one.
 - Apple Ads impression share and search-term reports. Both cover only apps you advertise.
 - Storing credentials in the OS keychain. The file needs no native modules, which keeps `npx` light.
 
-## To verify with real Apple Ads keys
+## Checked with a real Apple Ads account
 
-These shape the implementation and may change this spec:
+Apple's documentation left these open. A real account (an API Read Only user, no running campaigns) showed:
 
-1. Whether the popularity endpoint works for an account with no ad spend.
-2. How many long-tail terms are missing (`not_in_top_terms`).
-3. Whether popularity uses the top-level genre (6014 Games) or the subgenre (7018 Trivia). This decides which genre `--app` picks for games.
-4. The value format for `IN` filters, and how many terms one request accepts.
-5. How closely iTunes search positions match the App Store app, compared on a real device for a handful of terms.
-6. The URL of the Apple Ads API settings page that `setup` opens.
+1. Popularity works without ad spend: no campaign has to run.
+2. The popularity endpoint requires the `X-AP-Context` ad account header (HTTP 403 without it).
+3. Single-value filters accept a plain value or a one-item array, and an `IN` filter takes at least 300 terms. The CLI sends 100 per request. Terms match ignoring case and come back lowercase.
+4. A weekly row's `week` is the Sunday that starts the week. The CLI still accepts the Sunday after, which the docs also mention.
+5. `NEW_PUBLICATION` is a catch-all: its top terms include books, reading, news, reference and weather apps.
+6. A week can be available before Monday 07:00 UTC; the CLI still waits for the time Apple documents.
+7. Errors come back as `{"error": {"errors": [{"messageCode", "message"}]}}`, not the documented shape. The CLI reads both.
+
+Still open: how closely iTunes search positions match the App Store app on a device.

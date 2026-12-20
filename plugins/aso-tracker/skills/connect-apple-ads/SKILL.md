@@ -9,7 +9,7 @@ Search popularity comes from the Apple Ads Platform API, which needs an API key.
 
 ## What the user does in Apple Ads
 
-1. Have an Apple Ads account at https://ads.apple.com.
+1. Have an Apple Ads account. Sign in at https://app-ads.apple.com (ads.apple.com is only the public site).
 2. Have an API user. An account admin invites one under Account Settings > User Management with an API role, such as API Account Read Only. Only API users can create keys.
 3. Sign in as the API user. The key is pasted under Account Settings > API.
 
@@ -37,4 +37,5 @@ If the user can see more than one ad account, add `--ad-account-id <id>`.
 
 - `shadowedByEnvironment: true` means `ASO_TRACKER_APPLE_ADS_*` variables are set, and the other commands will use those instead of the saved file.
 - `aso-tracker apple logout` deletes the saved credentials. The key stays registered in Apple Ads until the user removes it there.
-- The commands that use the credentials (`popularity`, `top-terms`, `accounts`, `doctor`) are not released yet. Setting up now means they work as soon as they ship.
+- `npx -y aso-tracker apple doctor --json` checks the credentials step by step: ids, key, client secret, token, ad account. The first failed check says what to fix.
+- `account_not_found` with several accounts: list them with `npx -y aso-tracker apple accounts --json`, ask the user which to use, and save it with `apple setup --ad-account-id <id>`.

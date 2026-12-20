@@ -48,6 +48,23 @@ Summarize for the user:
 
 The position is the iTunes search position. It can differ a little from what the App Store app shows on a device.
 
+## Popularity, weekly
+
+If Apple Ads is connected (`npx -y aso-tracker apple doctor --json` exits 0), also record popularity once a week, after Apple publishes it on Monday. Skip this when `aso/<slug>/popularity.jsonl` already has the latest week:
+
+```sh
+npx -y aso-tracker apple popularity --app <appId> - --country <countries> --jsonl \
+  < aso/<slug>/terms.txt >> aso/<slug>/popularity.jsonl
+```
+
+Mention terms whose popularity rose or fell a lot since the previous week, and terms that are `not_in_top_terms`.
+
 ## Schedule it
 
 Ranks move daily at most. Suggest running this skill once a day or a few times a week, and committing `aso/` afterwards.
+
+Collecting needs no Claude: a cron job can append to the history, and Claude reads it when asked. For example, every day at 08:00 (cron has a short `PATH`, so use the full path of `npx`, from `which npx`):
+
+```cron
+0 8 * * * cd /path/to/project && /path/to/npx -y aso-tracker apple rank --app <appId> - --country us --jsonl < aso/<slug>/terms.txt >> aso/<slug>/history.jsonl 2>> aso/<slug>/errors.log
+```

@@ -1,9 +1,7 @@
+import { runDoctorChecks } from '../../appleAds/runDoctorChecks.js';
 import type { CommandOutcome } from '../../command/runCommand.js';
 import { hasAppleAdsEnv } from '../../credentials/appleAdsEnv.js';
-import {
-  checkCredentialsLocally,
-  REQUIRED_IDS,
-} from '../../credentials/checkCredentials.js';
+import { REQUIRED_IDS } from '../../credentials/checkCredentials.js';
 import type { SetupDeps } from '../../credentials/credentialsDeps.js';
 import { toPublicKeyPem } from '../../credentials/privateKey.js';
 import {
@@ -12,12 +10,12 @@ import {
   type SavedIds,
   writeSavedCredentials,
 } from '../../credentials/savedCredentials.js';
-import { CliError, type CliErrorItem } from '../../errors/cliError.js';
+import { CliError } from '../../errors/cliError.js';
 import type { Io } from '../../output/renderOutput.js';
 import { type IdFlags, mergeIds } from './mergeIds.js';
 import { type PreparedKey, prepareKey } from './prepareKey.js';
 
-export const APPLE_ADS_URL = 'https://ads.apple.com';
+export const APPLE_ADS_URL = 'https://app-ads.apple.com';
 
 export interface SetupOptions extends IdFlags {
   browser: boolean;
@@ -128,15 +126,19 @@ const noteShadowing = (io: Io, env: SetupDeps['env']): boolean => {
   return shadowed;
 };
 
-const toCheckErrors = (saved: SavedCredentials): CliErrorItem[] =>
-  checkCredentialsLocally(saved).map(({ check, code, message }) => ({
-    scope: 'item',
-    code,
-    message,
-    check,
-  }));
+const checkSaved = async (setup: SetupDeps) => {
+  const { errors } = await runDoctorChecks({
+    apple: setup,
+    resolve: async () => ({
+      ...(await readSaved(setup.configDir)),
+      source: 'saved',
+    }),
+  });
+  return errors;
+};
 
 const finish = async (
+  setup: SetupDeps,
   ids: SavedIds,
   result: Omit<SetupResult, 'status' | 'verified'>,
 ): Promise<CommandOutcome<SetupResult>> => {
@@ -146,7 +148,7 @@ const finish = async (
       results: [{ ...result, status: 'needs_ids', verified: null }],
     };
   }
-  const errors = toCheckErrors(await readSaved(result.configDir));
+  const errors = await checkSaved(setup);
   return {
     errors,
     results: [{ ...result, status: 'saved', verified: errors.length === 0 }],
@@ -183,7 +185,7 @@ export const runSetup = async (
   if (ids !== merged) {
     await save(setup.configDir, { ids, privateKeyPem: null });
   }
-  return finish(ids, {
+  return finish(setup, ids, {
     configDir: setup.configDir,
     keyCreated: key.replaced,
     publicKey: toPublicKeyPem(key.key),

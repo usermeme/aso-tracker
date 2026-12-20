@@ -32,6 +32,31 @@ describe('requestJson', () => {
     });
   });
 
+  it('sends the method, body and headers given in init', async () => {
+    const { fetch, sleep } = setup(respond('{"ok":true}'));
+    await requestJson({
+      fetch,
+      init: {
+        body: '{"q":1}',
+        headers: { authorization: 'Bearer token' },
+        method: 'POST',
+      },
+      sleep,
+      url,
+    });
+    expect(fetch).toHaveBeenCalledWith(
+      url,
+      expect.objectContaining({
+        body: '{"q":1}',
+        headers: {
+          accept: 'application/json',
+          authorization: 'Bearer token',
+        },
+        method: 'POST',
+      }),
+    );
+  });
+
   it('retries a 429 after the Retry-After delay', async () => {
     const { fetch, request, sleep } = setup(
       respond('', 429, { 'retry-after': '7' }),
@@ -46,13 +71,14 @@ describe('requestJson', () => {
     const { fetch, request, sleep } = setup(
       respond('', 503),
       respond('', 502),
-      respond('', 500),
+      respond('{"error":"down"}', 500),
     );
     expect(await request()).toEqual({
       status: 'error',
       error: {
         code: 'upstream_error',
         message: 'https://itunes.apple.com returned HTTP 500',
+        response: { body: '{"error":"down"}', status: 500 },
       },
     });
     expect(fetch).toHaveBeenCalledTimes(3);
