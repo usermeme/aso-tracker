@@ -9,39 +9,49 @@ export interface Io {
   stdout: (text: string) => void;
 }
 
-interface RenderOutputProps<Result extends object> {
-  columns: readonly TableColumn<Result>[];
+/** How table mode prints results: as columns, or as free text such as `setup`'s public key. */
+export type TextOutput<Result> =
+  | { columns: readonly TableColumn<Result>[] }
+  | { formatText: (results: readonly Result[]) => string };
+
+type RenderOutputProps<Result extends object> = TextOutput<Result> & {
   envelope: Envelope<Result>;
   io: Io;
   mode: OutputMode;
   requestedAppId?: number;
-}
+};
 
-const formatItemContext = ({
-  appId,
-  country,
-  period,
-  term,
-}: CliErrorItem): string => {
-  const parts = [
-    term !== undefined && `term "${term}"`,
-    country !== undefined && `country ${country}`,
-    period !== undefined && `period ${period.start}..${period.end}`,
-    appId !== undefined && `app ${appId}`,
-  ].filter((part) => part !== false);
+const itemContextParts: readonly ((error: CliErrorItem) => string | null)[] = [
+  ({ check }) => (check === undefined ? null : `check ${check}`),
+  ({ term }) => (term === undefined ? null : `term "${term}"`),
+  ({ country }) => (country === undefined ? null : `country ${country}`),
+  ({ period }) =>
+    period === undefined ? null : `period ${period.start}..${period.end}`,
+  ({ appId }) => (appId === undefined ? null : `app ${appId}`),
+];
+
+const formatItemContext = (error: CliErrorItem): string => {
+  const parts = itemContextParts
+    .map((formatPart) => formatPart(error))
+    .filter((part) => part !== null);
   return parts.length === 0 ? '' : ` (${parts.join(', ')})`;
 };
 
 const formatErrorMessage = (error: CliErrorItem): string =>
   `error: ${error.message}${formatItemContext(error)} [${error.code}]\n`;
 
-const writeData = <Result extends object>({
-  columns,
-  envelope,
-  io,
-  mode,
-  requestedAppId,
-}: RenderOutputProps<Result>): void => {
+const formatResults = <Result extends object>(
+  output: TextOutput<Result>,
+  results: readonly Result[],
+): string =>
+  'formatText' in output
+    ? output.formatText(results)
+    : formatTable({ columns: output.columns, rows: results });
+
+const writeData = <Result extends object>(
+  props: RenderOutputProps<Result>,
+): void => {
+  const { envelope, io, mode, requestedAppId } = props;
   if (mode === 'json') {
     io.stdout(`${JSON.stringify(envelope, null, 2)}\n`);
     return;
@@ -53,7 +63,7 @@ const writeData = <Result extends object>({
     return;
   }
   if (envelope.results.length > 0) {
-    io.stdout(formatTable({ columns, rows: envelope.results }));
+    io.stdout(formatResults(props, envelope.results));
   }
 };
 

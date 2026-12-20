@@ -11,11 +11,11 @@ import {
   type Source,
   type Store,
 } from '../output/envelope.js';
-import type { TableColumn } from '../output/formatTable.js';
 import {
   type Io,
   type OutputMode,
   renderOutput,
+  type TextOutput,
 } from '../output/renderOutput.js';
 
 /** The root options, plus the store of the command group the command runs in. */
@@ -39,15 +39,21 @@ export interface CommandOutcome<Result extends object> {
   results: Result[];
 }
 
-interface RunCommandProps<Result extends object> {
+type RunCommandProps<Result extends object> = TextOutput<Result> & {
   appId?: number;
-  columns: readonly TableColumn<Result>[];
   command: string;
   deps: CommandDeps;
   globalOptions: GlobalOptions;
   source: Source;
   work: () => Promise<CommandOutcome<Result>>;
-}
+};
+
+const pickTextOutput = <Result extends object>(
+  props: TextOutput<Result>,
+): TextOutput<Result> =>
+  'formatText' in props
+    ? { formatText: props.formatText }
+    : { columns: props.columns };
 
 const getOutputMode = ({ json, jsonl }: GlobalOptions): OutputMode => {
   if (json) {
@@ -70,19 +76,14 @@ const collectOutcome = async <Result extends object>(
 };
 
 /** Runs one command's work, prints its output in the requested mode and returns the exit code. */
-export const runCommand = async <Result extends object>({
-  appId,
-  columns,
-  command,
-  deps,
-  globalOptions,
-  source,
-  work,
-}: RunCommandProps<Result>): Promise<number> => {
+export const runCommand = async <Result extends object>(
+  props: RunCommandProps<Result>,
+): Promise<number> => {
+  const { appId, command, deps, globalOptions, source, work } = props;
   const generatedAt = deps.now().toISOString();
   const { app, errors, results } = await collectOutcome(work);
   renderOutput({
-    columns,
+    ...pickTextOutput(props),
     envelope: {
       schemaVersion: SCHEMA_VERSION,
       command,
