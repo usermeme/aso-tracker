@@ -1,6 +1,6 @@
 # aso-tracker
 
-A stateless command-line tool for App Store keyword research. It fetches search rank and app data from Apple's official APIs and prints them as a table, JSON or JSON Lines. It keeps no database and no tracked terms: history is the job of whatever calls it, such as a cron job appending to a file or the [Claude Code plugin](#use-with-claude) in this repository. The only thing it saves is your Apple Ads credentials, if you run `apple setup`.
+A stateless command-line tool for App Store keyword research. It fetches search rank, keyword popularity and app data from Apple's official APIs and prints them as a table, JSON or JSON Lines. It keeps no database and no tracked terms: history is the job of whatever calls it, such as a cron job appending to a file or the [Claude Code plugin](#use-with-claude) in this repository. The only thing it saves is your Apple Ads credentials, if you run `apple setup`.
 
 ```sh
 npx aso-tracker apple rank --app 570060128 "language learning" "learn spanish" --top 1
@@ -14,9 +14,9 @@ learn spanish      us       1         Duolingo: Learn Languages
 
 ## Why
 
-- **Official sources only.** Rank and app data come from the iTunes Search and Lookup APIs. Keyword popularity will come from the Apple Ads Platform API. No scraping, and no private endpoints that can block you.
+- **Official sources only.** Rank and app data come from the iTunes Search and Lookup APIs. Keyword popularity comes from the Apple Ads Platform API. No scraping, and no private endpoints that can block you.
 - **Scriptable.** Data goes to stdout and everything else to stderr. `--json` and `--jsonl` follow a versioned schema, and the exit codes tell full, partial and failed runs apart.
-- **No setup.** Commands that use iTunes need no account and no keys.
+- **No setup for ranks.** Commands that use iTunes need no account and no keys. Popularity needs a free Apple Ads API user.
 
 ## Install
 
@@ -45,7 +45,7 @@ Then ask, for example, "track the keywords for my app" or "how do my keywords ra
 
 ## Commands
 
-Commands are grouped by store: `aso-tracker apple <command>`. A `google` group for Google Play is planned.
+Commands are grouped by store: `aso-tracker apple <command>`. Google Play isn't supported: Google has no official API for search rank or popularity.
 
 | Command             | What it does                                 | Source                 | Credentials |
 | ------------------- | -------------------------------------------- | ---------------------- | ----------- |
@@ -53,10 +53,12 @@ Commands are grouped by store: `aso-tracker apple <command>`. A `google` group f
 | `apple apps search` | Find apps by name                            | iTunes Search API      | none        |
 | `apple apps get`    | App details: name, developer, genres, rating | iTunes Lookup API      | none        |
 | `apple genres`      | App Store genre ids, names and slugs         | bundled list (offline) | none        |
+| `apple popularity`  | Weekly or monthly search popularity of terms | Apple Ads Platform API | Apple Ads   |
+| `apple top-terms`   | The most-searched terms in a genre           | Apple Ads Platform API | Apple Ads   |
 | `apple setup`       | Save Apple Ads credentials                   | local                  | none        |
+| `apple doctor`      | Check the Apple Ads credentials step by step | Apple Ads Platform API | Apple Ads   |
+| `apple accounts`    | The ad accounts the API user can access      | Apple Ads Platform API | Apple Ads   |
 | `apple logout`      | Delete the saved Apple Ads credentials       | local                  | none        |
-
-Coming next, once tested against real Apple Ads keys: `apple popularity` and `apple top-terms` (Apple Ads search popularity), `apple accounts` and `apple doctor`.
 
 Global options work with every command:
 
@@ -104,9 +106,31 @@ aso-tracker apple genres --search trivia
 ```
 
 ```
-ID    Slug          Name    Parent
-7018  games-trivia  Trivia  6014
+ID    Slug          Name    Parent  Popularity genre
+7018  games-trivia  Trivia  6014    games
 ```
+
+### apple popularity
+
+```sh
+aso-tracker apple popularity --app 570060128 "learn spanish" "language app"
+```
+
+```
+Term           Country  Period              Popularity  Level  In genre  Genre rank
+learn spanish  us       week of 2026-12-06  62          4      71        37
+language app   us       week of 2026-12-06  -           -      -         -
+```
+
+Popularity is reported per genre: `--app` uses the app's genre, or pass `--genre` (`games`, `education`, … or any App Store genre). It defaults to the latest published week; `--from`, `--to` and `--granularity monthly` choose others. Apple only covers the up to 500 most-searched terms of each genre, so rarer terms show `-` (status `not_in_top_terms` in JSON).
+
+### apple top-terms
+
+```sh
+aso-tracker apple top-terms --genre education --limit 20
+```
+
+The most-searched terms of the genre, by genre rank: a good source of keyword ideas.
 
 ### apple setup
 
@@ -122,6 +146,8 @@ Without a terminal, as in Claude or a script, `setup` saves the key and stops wi
 ```sh
 aso-tracker apple setup --client-id SEARCHADS.… --team-id SEARCHADS.… --key-id …
 ```
+
+`setup` then checks the credentials with Apple. Run `aso-tracker apple doctor` any time to check them again, step by step. If the API user can access several ad accounts, choose one with `--ad-account-id`.
 
 Credentials go to `~/.config/aso-tracker/` (or `$XDG_CONFIG_HOME/aso-tracker`), readable only by you. `ASO_TRACKER_APPLE_ADS_*` environment variables override the file. `aso-tracker apple logout` deletes it.
 
