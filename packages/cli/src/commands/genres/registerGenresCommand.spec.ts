@@ -35,7 +35,13 @@ describe('genres', () => {
       command: 'genres',
       source: 'bundled',
       results: [
-        { genreId: 7018, name: 'Trivia', slug: 'games-trivia', parentId: 6014 },
+        {
+          genreId: 7018,
+          name: 'Trivia',
+          slug: 'games-trivia',
+          parentId: 6014,
+          popularityGenre: 'games',
+        },
       ],
     });
   });
@@ -43,10 +49,10 @@ describe('genres', () => {
   it('prints a table of every genre by default', async () => {
     const { stdout } = await run(['genres']);
     expect(stdout.split('\n')[0]).toBe(
-      'ID    Slug                  Name                    Parent',
+      'ID    Slug                  Name                    Parent  Popularity genre',
     );
     expect(stdout).toContain(
-      '7018  games-trivia          Trivia                  6014',
+      '7018  games-trivia          Trivia                  6014    games',
     );
   });
 

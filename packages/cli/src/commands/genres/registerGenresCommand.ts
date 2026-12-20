@@ -1,5 +1,9 @@
 import { runCommand } from '../../command/runCommand.js';
 import { genres, searchGenres } from '../../genres/genres.js';
+import {
+  type PopularityGenre,
+  popularityGenreOf,
+} from '../../genres/popularityGenres.js';
 import type { TableColumn } from '../../output/formatTable.js';
 import type { RegisterCommand } from '../../program/createProgram.js';
 
@@ -8,6 +12,7 @@ interface GenreResult {
   name: string;
   slug: string;
   parentId: number | null;
+  popularityGenre: PopularityGenre | null;
 }
 
 const genreColumns: readonly TableColumn<GenreResult>[] = [
@@ -15,6 +20,7 @@ const genreColumns: readonly TableColumn<GenreResult>[] = [
   { header: 'Slug', value: (genre) => genre.slug },
   { header: 'Name', value: (genre) => genre.name },
   { header: 'Parent', value: (genre) => genre.parentId },
+  { header: 'Popularity genre', value: (genre) => genre.popularityGenre },
 ];
 
 export const registerGenresCommand: RegisterCommand = ({
@@ -40,11 +46,12 @@ export const registerGenresCommand: RegisterCommand = ({
           work: () =>
             Promise.resolve({
               errors: [],
-              results: matching.map(({ genreId, name, parentId, slug }) => ({
-                genreId,
-                name,
-                slug,
-                parentId,
+              results: matching.map((genre) => ({
+                genreId: genre.genreId,
+                name: genre.name,
+                slug: genre.slug,
+                parentId: genre.parentId,
+                popularityGenre: popularityGenreOf(genre),
               })),
             }),
         }),
