@@ -1,6 +1,6 @@
 # aso-tracker
 
-A stateless command-line tool for App Store keyword research. It fetches search rank and app data from Apple's official APIs and prints them as a table, JSON or JSON Lines. It stores nothing: no database, no config file, no tracked terms. Keeping history is the job of whatever calls it, such as a cron job appending to a file, a Claude plugin or an app.
+A stateless command-line tool for App Store keyword research. It fetches search rank and app data from Apple's official APIs and prints them as a table, JSON or JSON Lines. It keeps no database and no tracked terms: history is the job of whatever calls it, such as a cron job appending to a file or the [Claude Code plugin](#use-with-claude) in this repository. The only thing it saves is your Apple Ads credentials, if you run `apple setup`.
 
 ```sh
 npx aso-tracker apple rank --app 570060128 "language learning" "learn spanish" --top 1
@@ -32,6 +32,17 @@ Or install it globally:
 npm install --global aso-tracker
 ```
 
+## Use with Claude
+
+The repository is also a Claude Code plugin marketplace. The plugin keeps the state the CLI doesn't: it tracks your keywords in an `aso/` folder in your project, checks ranks, keeps the history and tells you what moved.
+
+```
+/plugin marketplace add usermeme/aso-tracker
+/plugin install aso-tracker@aso-tracker
+```
+
+Then ask, for example, "track the keywords for my app" or "how do my keywords rank today?". See the [plugin README](https://github.com/usermeme/aso-tracker/blob/main/plugins/aso-tracker/README.md).
+
 ## Commands
 
 Commands are grouped by store: `aso-tracker apple <command>`. A `google` group for Google Play is planned.
@@ -42,6 +53,8 @@ Commands are grouped by store: `aso-tracker apple <command>`. A `google` group f
 | `apple apps search` | Find apps by name                            | iTunes Search API      | none        |
 | `apple apps get`    | App details: name, developer, genres, rating | iTunes Lookup API      | none        |
 | `apple genres`      | App Store genre ids, names and slugs         | bundled list (offline) | none        |
+| `apple setup`       | Save Apple Ads credentials                   | local                  | none        |
+| `apple logout`      | Delete the saved Apple Ads credentials       | local                  | none        |
 
 Coming next, once tested against real Apple Ads keys: `apple popularity` and `apple top-terms` (Apple Ads search popularity), `apple accounts` and `apple doctor`.
 
@@ -94,6 +107,23 @@ aso-tracker apple genres --search trivia
 ID    Slug          Name    Parent
 7018  games-trivia  Trivia  6014
 ```
+
+### apple setup
+
+Apple Ads has no browser sign-in. Its API uses a key pair: you paste a public key in Apple Ads, and it gives you three ids. `setup` creates the key and saves everything for the Apple Ads commands to use.
+
+1. Get API access. In [Apple Ads](https://ads.apple.com), an account admin invites an API user under Account Settings > User Management, with a role such as API Account Read Only. Sign in as that user.
+2. Run `aso-tracker apple setup`. It prints a public key and opens Apple Ads.
+3. Paste the key under Account Settings > API and click Save.
+4. Type the client id, team id and key id Apple shows when `setup` asks for them.
+
+Without a terminal, as in Claude or a script, `setup` saves the key and stops with `needs_ids`. Run it again with the ids:
+
+```sh
+aso-tracker apple setup --client-id SEARCHADS.… --team-id SEARCHADS.… --key-id …
+```
+
+Credentials go to `~/.config/aso-tracker/` (or `$XDG_CONFIG_HOME/aso-tracker`), readable only by you. `ASO_TRACKER_APPLE_ADS_*` environment variables override the file. `aso-tracker apple logout` deletes it.
 
 ## Output
 
@@ -162,17 +192,7 @@ node packages/cli/dist/main.js --help
 
 A pre-commit hook runs Prettier and the affected lint, typecheck and test targets.
 
-### Releasing
-
-1. Bump `version` in `packages/cli/package.json` in a pull request and merge it.
-2. Tag the merge commit and push the tag:
-
-   ```sh
-   git tag v0.1.0
-   git push origin v0.1.0
-   ```
-
-The release workflow checks that the tag matches the version, runs every check, publishes to npm with trusted publishing and creates the GitHub release. A version with a prerelease suffix, such as `0.2.0-beta.1`, is published under the `next` dist-tag.
+Commits follow [Conventional Commits](https://www.conventionalcommits.org): releases and the changelog are built from them. See [CONTRIBUTING.md](https://github.com/usermeme/aso-tracker/blob/main/CONTRIBUTING.md).
 
 ## License
 
