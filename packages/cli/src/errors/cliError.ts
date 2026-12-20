@@ -3,6 +3,7 @@ import type { Period } from '../period.js';
 export const commandErrorExitCodes = {
   account_not_found: 2,
   auth_failed: 2,
+  config_error: 2,
   invalid_argument: 1,
   invalid_private_key: 2,
   missing_credentials: 2,
