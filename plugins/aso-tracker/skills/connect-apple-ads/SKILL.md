@@ -37,4 +37,5 @@ If the user can see more than one ad account, add `--ad-account-id <id>`.
 
 - `shadowedByEnvironment: true` means `ASO_TRACKER_APPLE_ADS_*` variables are set, and the other commands will use those instead of the saved file.
 - `aso-tracker apple logout` deletes the saved credentials. The key stays registered in Apple Ads until the user removes it there.
-- The commands that use the credentials (`popularity`, `top-terms`, `accounts`, `doctor`) are not released yet. Setting up now means they work as soon as they ship.
+- `npx -y aso-tracker apple doctor --json` checks the credentials step by step: ids, key, client secret, token, ad account. The first failed check says what to fix.
+- `account_not_found` with several accounts: list them with `npx -y aso-tracker apple accounts --json`, ask the user which to use, and save it with `apple setup --ad-account-id <id>`.
