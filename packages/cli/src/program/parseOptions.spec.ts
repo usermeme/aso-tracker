@@ -21,7 +21,10 @@ describe('parseAdAccountId', () => {
     expect(parseAdAccountId(value)).toBe(expected);
   });
 
-  it.each(['0', '-1', '4.2', 'org'])('rejects %s', (value) => {
-    expect(() => parseAdAccountId(value)).toThrow(InvalidArgumentError);
-  });
+  it.each(['0', '-1', '4.2', 'org', '9007199254740993'])(
+    'rejects %s',
+    (value) => {
+      expect(() => parseAdAccountId(value)).toThrow(InvalidArgumentError);
+    },
+  );
 });

@@ -45,8 +45,9 @@ export const parseAdAccountId = (value: string): number | 'auto' => {
   if (value === 'auto') {
     return 'auto';
   }
-  if (!POSITIVE_WHOLE_NUMBER.test(value)) {
+  const parsed = Number(value);
+  if (!POSITIVE_WHOLE_NUMBER.test(value) || !Number.isSafeInteger(parsed)) {
     throw new InvalidArgumentError('expected an ad account id or "auto"');
   }
-  return Number(value);
+  return parsed;
 };
