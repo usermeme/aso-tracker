@@ -20,7 +20,7 @@ const formatSummary = (result: SetupResult): string => {
   }
   return result.verified === true
     ? `Saved to ${result.configDir}. The checks passed.\n`
-    : `Saved to ${result.configDir}. Some checks failed; run aso-tracker apple doctor after fixing them.\n`;
+    : `Saved to ${result.configDir}. Some checks failed: fix them and run aso-tracker apple setup again.\n`;
 };
 
 /** Table mode for `setup`: the public key while the ids are still needed, then the next step. In a terminal the prompts have shown the key already. */

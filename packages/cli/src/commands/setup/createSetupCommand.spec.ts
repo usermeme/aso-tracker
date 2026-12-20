@@ -185,6 +185,39 @@ describe('apple setup in a terminal', () => {
     });
   });
 
+  it('keeps the new key when a prompt is interrupted', async () => {
+    const output = { stderr: '' };
+    const interrupted = runCli({
+      argv: ['apple', 'setup'],
+      commands: [
+        createSetupCommand({
+          configDir,
+          env: {},
+          interactive: true,
+          openUrl: () => Promise.resolve(true),
+          prompt: () => Promise.reject(new Error('interrupted')),
+        }),
+      ],
+      deps: {
+        io: {
+          stderr: (text) => (output.stderr += text),
+          stdout: () => undefined,
+        },
+        itunes: {
+          lookup: () => Promise.reject(new Error('not used')),
+          search: () => Promise.reject(new Error('not used')),
+        },
+        now: () => new Date('2026-12-20T10:00:00Z'),
+        readStdin: () => Promise.resolve(''),
+      },
+      version: '0.0.0',
+    });
+    await expect(interrupted).rejects.toThrow('interrupted');
+    const { privateKeyPem } = await readSaved();
+    expect(privateKeyPem).toContain('BEGIN EC PRIVATE KEY');
+    expect(output.stderr).toContain('BEGIN PUBLIC KEY');
+  });
+
   it('does not open the browser with --no-browser', async () => {
     const { openUrl } = await run(['--no-browser'], {
       answers: ['SEARCHADS.client', 'SEARCHADS.team', 'key-1'],

@@ -87,17 +87,12 @@ const promptForMissingIds = async (
   return collected;
 };
 
-const collectIds = async (
+const promptIfNeeded = async (
   props: RunSetupProps,
   key: PreparedKey,
-  savedIds: SavedIds,
+  ids: SavedIds,
 ): Promise<SavedIds> => {
-  const { options, setup } = props;
-  const ids = mergeIds({
-    flags: options,
-    keyReplaced: key.replaced,
-    saved: savedIds,
-  });
+  const { setup } = props;
   const needsApple = key.replaced || findMissingIds(ids).length > 0;
   if (!setup.interactive || !needsApple) {
     return ids;
@@ -117,13 +112,9 @@ const assertCompatibleKeyOptions = (options: SetupOptions): void => {
 
 const save = async (
   configDir: string,
-  ids: SavedIds,
-  key: PreparedKey,
+  credentials: SavedCredentials,
 ): Promise<void> => {
-  const written = await writeSavedCredentials({
-    configDir,
-    credentials: { ids, privateKeyPem: key.replaced ? key.pem : null },
-  });
+  const written = await writeSavedCredentials({ configDir, credentials });
   if (written.status === 'error') {
     throw new CliError('config_error', written.message);
   }
@@ -163,8 +154,10 @@ const finish = async (
 };
 
 /**
- * `apple setup`: prepares the key pair, collects the ids from flags, saved values and prompts, saves
- * them and checks what was saved. Missing ids without a terminal end in `needs_ids`.
+ * `apple setup`: prepares the key pair, saves it with the ids from flags and saved values, prompts in a
+ * terminal for the ids still missing, saves those and checks what was saved. The key is saved before
+ * any prompt, so an interrupted prompt never loses a key whose public half is already in Apple Ads.
+ * Missing ids without a terminal end in `needs_ids`.
  */
 export const runSetup = async (
   props: RunSetupProps,
@@ -177,8 +170,19 @@ export const runSetup = async (
     privateKeyPath: options.privateKeyPath,
     savedPem: saved.privateKeyPem,
   });
-  const ids = await collectIds(props, key, saved.ids);
-  await save(setup.configDir, ids, key);
+  const merged = mergeIds({
+    flags: options,
+    keyReplaced: key.replaced,
+    saved: saved.ids,
+  });
+  await save(setup.configDir, {
+    ids: merged,
+    privateKeyPem: key.replaced ? key.pem : null,
+  });
+  const ids = await promptIfNeeded(props, key, merged);
+  if (ids !== merged) {
+    await save(setup.configDir, { ids, privateKeyPem: null });
+  }
   return finish(ids, {
     configDir: setup.configDir,
     keyCreated: key.replaced,
