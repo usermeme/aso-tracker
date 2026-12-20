@@ -1,0 +1,12 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "8153e670b437e7729b24de1b187db8a7d93151e7",
+  "include-component-in-tag": false,
+  "bump-minor-pre-major": true,
+  "packages": {
+    "packages/cli": {
+      "release-type": "node",
+      "package-name": "aso-tracker"
+    }
+  }
+}
