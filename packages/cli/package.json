@@ -1,7 +1,7 @@
 {
   "name": "aso-tracker",
-  "version": "0.0.0",
-  "description": "Stateless CLI for App Store keyword popularity (Apple Ads API) and search rank (iTunes Search API), with JSON output.",
+  "version": "0.1.0",
+  "description": "Stateless CLI for App Store keyword research from official Apple APIs: search rank and app data, as tables or JSON.",
   "keywords": [
     "aso",
     "app-store-optimization",
