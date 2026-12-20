@@ -1,0 +1,11 @@
+{
+  "name": "aso-tracker",
+  "description": "Track App Store keyword ranks with Claude: pick keywords, check ranks, keep the history in your project and see what moved. Uses the aso-tracker CLI and Apple's official APIs.",
+  "author": {
+    "name": "usermeme"
+  },
+  "homepage": "https://github.com/usermeme/aso-tracker",
+  "repository": "https://github.com/usermeme/aso-tracker",
+  "license": "MIT",
+  "keywords": ["aso", "app-store", "keyword-tracking", "app-store-optimization"]
+}
