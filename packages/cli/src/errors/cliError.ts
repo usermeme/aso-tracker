@@ -19,6 +19,7 @@ export type ErrorScope = 'command' | 'item';
 
 export interface ItemKeys {
   appId?: number;
+  check?: string;
   country?: string;
   period?: Period;
   term?: string;

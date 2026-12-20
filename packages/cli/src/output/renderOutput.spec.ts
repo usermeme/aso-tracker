@@ -118,6 +118,38 @@ describe('renderOutput', () => {
     });
   });
 
+  it('names the check of a failed setup check', () => {
+    const output = render('table', {
+      ...envelope,
+      results: [],
+      errors: [
+        {
+          scope: 'item',
+          code: 'auth_failed',
+          message: 'invalid_client',
+          check: 'token',
+        },
+      ],
+    });
+    expect(output.stderr).toBe(
+      'error: invalid_client (check token) [auth_failed]\nNo results.\n',
+    );
+  });
+
+  it('prints free text instead of a table when given formatText', () => {
+    const output = { stderr: '', stdout: '' };
+    renderOutput({
+      envelope: { ...envelope, errors: [] },
+      formatText: (results) => `${results.length} rows\n`,
+      io: {
+        stderr: (text) => (output.stderr += text),
+        stdout: (text) => (output.stdout += text),
+      },
+      mode: 'table',
+    });
+    expect(output).toEqual({ stderr: '', stdout: '2 rows\n' });
+  });
+
   it('says so on stderr when there is nothing to show', () => {
     const output = render('table', { ...envelope, errors: [], results: [] });
     expect(output).toEqual({ stderr: 'No results.\n', stdout: '' });
