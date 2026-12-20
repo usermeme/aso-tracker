@@ -136,7 +136,7 @@ The most-searched terms of the genre, by genre rank: a good source of keyword id
 
 Apple Ads has no browser sign-in. Its API uses a key pair: you paste a public key in Apple Ads, and it gives you three ids. `setup` creates the key and saves everything for the Apple Ads commands to use.
 
-1. Get API access. In [Apple Ads](https://ads.apple.com), an account admin invites an API user under Account Settings > User Management, with a role such as API Account Read Only. Sign in as that user.
+1. Get API access. In [Apple Ads](https://app-ads.apple.com), an account admin invites an API user under Account Settings > User Management, with a role such as API Account Read Only. Sign in as that user.
 2. Run `aso-tracker apple setup`. It prints a public key and opens Apple Ads.
 3. Paste the key under Account Settings > API and click Save.
 4. Type the client id, team id and key id Apple shows when `setup` asks for them.

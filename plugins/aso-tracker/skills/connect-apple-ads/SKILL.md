@@ -9,7 +9,7 @@ Search popularity comes from the Apple Ads Platform API, which needs an API key.
 
 ## What the user does in Apple Ads
 
-1. Have an Apple Ads account at https://ads.apple.com.
+1. Have an Apple Ads account. Sign in at https://app-ads.apple.com (ads.apple.com is only the public site).
 2. Have an API user. An account admin invites one under Account Settings > User Management with an API role, such as API Account Read Only. Only API users can create keys.
 3. Sign in as the API user. The key is pasted under Account Settings > API.
 

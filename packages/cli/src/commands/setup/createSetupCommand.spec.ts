@@ -182,7 +182,7 @@ describe('apple setup in a terminal', () => {
       answers: ['SEARCHADS.client', 'SEARCHADS.team', 'key-1'],
       interactive: true,
     });
-    expect(openUrl).toHaveBeenCalledWith('https://ads.apple.com');
+    expect(openUrl).toHaveBeenCalledWith('https://app-ads.apple.com');
     expect(prompt.mock.calls.map(([question]) => question)).toEqual([
       'Client ID: ',
       'Team ID: ',

@@ -15,7 +15,7 @@ import type { Io } from '../../output/renderOutput.js';
 import { type IdFlags, mergeIds } from './mergeIds.js';
 import { type PreparedKey, prepareKey } from './prepareKey.js';
 
-export const APPLE_ADS_URL = 'https://ads.apple.com';
+export const APPLE_ADS_URL = 'https://app-ads.apple.com';
 
 export interface SetupOptions extends IdFlags {
   browser: boolean;
