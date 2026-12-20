@@ -8,7 +8,7 @@
     "format:check": "prettier --check .",
     "lint": "nx run-many -t lint",
     "typecheck": "nx run-many -t typecheck",
-    "test": "nx run-many -t test-ci",
+    "test": "nx run-many -t test",
     "build": "nx run-many -t build"
   },
   "private": true,
@@ -23,8 +23,10 @@
     "@swc/core": "^1.16.31",
     "@swc/helpers": "^0.5.24",
     "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.17.0",
     "eslint-plugin-simple-import-sort": "^14.0.0",
+    "jsonc-eslint-parser": "^3.3.2",
     "lefthook": "^2.3.3",
     "nx": "24.1.1",
     "prettier": "^3.10.3",
@@ -37,5 +39,8 @@
   "packageManager": "pnpm@12.11.2",
   "engines": {
     "node": ">=26.15.1"
+  },
+  "nx": {
+    "includedScripts": []
   }
 }
