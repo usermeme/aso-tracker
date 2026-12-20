@@ -65,33 +65,48 @@ const popularityPageSchema = z.object({
   result: z.object({ rows: z.array(popularityRowSchema).default([]) }),
 });
 
-const apiErrorSchema = z.object({
-  error: z.object({
-    code: z.string().optional(),
-    message: z.string().nullish(),
-  }),
-});
+/** The error bodies Apple sends, each read as its reason: the observed list, the documented object, OAuth's. */
+const errorReasonSchemas = [
+  z
+    .object({
+      error: z.object({
+        errors: z.array(z.object({ message: z.string() })).min(1),
+      }),
+    })
+    .transform(({ error }) =>
+      error.errors.map(({ message }) => message).join('; '),
+    ),
+  z
+    .object({
+      error: z.object({
+        code: z.string().optional(),
+        message: z.string().nullish(),
+      }),
+    })
+    .transform(({ error }) => error.message ?? error.code),
+  z
+    .object({ error: z.string(), error_description: z.string().optional() })
+    .transform((oauth) => oauth.error_description ?? oauth.error),
+];
 
-const appleOAuthErrorSchema = z.object({
-  error: z.string(),
-  error_description: z.string().optional(),
-});
-
-/** The reason Apple gave in an error body, if the body says one. */
-const describeErrorBody = (body: string): string | undefined => {
+const parseJson = (body: string): unknown => {
   try {
-    const value: unknown = JSON.parse(body);
-    const apiError = apiErrorSchema.safeParse(value);
-    if (apiError.success) {
-      return apiError.data.error.message ?? apiError.data.error.code;
-    }
-    const oauthError = appleOAuthErrorSchema.safeParse(value);
-    return oauthError.success
-      ? (oauthError.data.error_description ?? oauthError.data.error)
-      : undefined;
+    return JSON.parse(body);
   } catch {
     return undefined;
   }
+};
+
+/** The reason Apple gave in an error body, if the body says one. */
+const describeErrorBody = (body: string): string | undefined => {
+  const value = parseJson(body);
+  for (const schema of errorReasonSchemas) {
+    const parsed = schema.safeParse(value);
+    if (parsed.success) {
+      return parsed.data;
+    }
+  }
+  return undefined;
 };
 
 const withReason = (error: SourceError): SourceError => {

@@ -111,7 +111,7 @@ Apple reports popularity for 15 broad genres, not for every App Store genre:
 
 `business`, `education`, `entertainment`, `finance`, `food-drink`, `games`, `health-fitness`, `lifestyle`, `new-publication`, `photo-video`, `productivity-utilities`, `shopping`, `social-networking`, `sports`, `travel`
 
-`--genre` takes one of these names, or any App Store genre that `apple genres` lists, by id, slug or name, which is mapped to its popularity genre: every game subgenre maps to `games`, `productivity` and `utilities` both map to `productivity-utilities`, `news` and `magazines-newspapers` map to `new-publication`. App Store genres with no popularity genre, such as `weather` or `music`, show `null` in `apple genres` and are an `invalid_argument` error.
+`--genre` takes one of these names, or any App Store genre that `apple genres` lists, by id, slug or name, which is mapped to its popularity genre: every game subgenre maps to `games`, `productivity` and `utilities` both map to `productivity-utilities`, and `new-publication`, a catch-all for reading and news, takes `books`, `magazines-newspapers`, `news`, `reference` and `weather`. App Store genres with no popularity genre, such as `music` or `medical`, show `null` in `apple genres` and are an `invalid_argument` error.
 
 - **Only `--app`:** the app's primary genre is used, or its first other genre that maps to a popularity genre. The envelope includes an `app` block. An app with no such genre is an `invalid_argument` error asking for `--genre`.
 - **Only `--genre`:** no app lookup.
@@ -551,13 +551,16 @@ aso-tracker apple setup --client-id SEARCHADS.abc --team-id SEARCHADS.abc --key-
 - Apple Ads impression share and search-term reports. Both cover only apps you advertise.
 - Storing credentials in the OS keychain. The file needs no native modules, which keeps `npx` light.
 
-## To verify with real Apple Ads keys
+## Checked with a real Apple Ads account
 
-Apple's documentation leaves these open. Each is checked against a real account before 1.0 is published:
+Apple's documentation left these open. A real account (an API Read Only user, no running campaigns) showed:
 
-1. Whether the popularity endpoint works for an account with no ad spend.
-2. Whether the popularity endpoint needs the `X-AP-Context` ad account header. The CLI sends it.
-3. The value format of single-value filters (a plain value or a one-item array), and how many terms one `IN` filter accepts. The CLI sends up to 100 terms per request.
-4. The `week` date in a response row: the docs say both the Sunday that starts the week and the Sunday after it ends. The CLI accepts either and maps it to the requested week.
-5. Which App Store genres map to `new-publication`.
-6. How closely iTunes search positions match the App Store app, compared on a real device for a handful of terms.
+1. Popularity works without ad spend: no campaign has to run.
+2. The popularity endpoint requires the `X-AP-Context` ad account header (HTTP 403 without it).
+3. Single-value filters accept a plain value or a one-item array, and an `IN` filter takes at least 300 terms. The CLI sends 100 per request. Terms match ignoring case and come back lowercase.
+4. A weekly row's `week` is the Sunday that starts the week. The CLI still accepts the Sunday after, which the docs also mention.
+5. `NEW_PUBLICATION` is a catch-all: its top terms include books, reading, news, reference and weather apps.
+6. A week can be available before Monday 07:00 UTC; the CLI still waits for the time Apple documents.
+7. Errors come back as `{"error": {"errors": [{"messageCode", "message"}]}}`, not the documented shape. The CLI reads both.
+
+Still open: how closely iTunes search positions match the App Store app on a device.

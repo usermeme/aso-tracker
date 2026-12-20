@@ -146,7 +146,11 @@ describe('apple popularity', () => {
       popularity: ({ body }) =>
         JSON.stringify(body).includes('"GB"')
           ? {
-              body: { error: { code: 'BAD_REQUEST', message: 'nope' } },
+              body: {
+                error: {
+                  errors: [{ messageCode: 'BAD_REQUEST', message: 'nope' }],
+                },
+              },
               status: 400,
             }
           : [row('quiz', '2026-12-13', 3)],
@@ -213,7 +217,7 @@ describe('apple popularity', () => {
 
   it.each([
     [['--genre', 'games', '--from', '2026-12-14'], 'not published yet'],
-    [['--genre', 'weather'], 'reports no popularity for weather'],
+    [['--genre', 'music'], 'reports no popularity for music'],
     [[], 'pass --app or --genre'],
   ])('exits 1 before any request for %j', async (options, message) => {
     const fake = fakeAppleAds();

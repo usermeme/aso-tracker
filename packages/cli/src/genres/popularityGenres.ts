@@ -35,10 +35,12 @@ const GAMES_GENRE_ID = 6014;
 const popularityGenreByAppStoreId: ReadonlyMap<number, PopularityGenre> =
   new Map([
     [6000, 'business'],
+    [6001, 'new-publication'],
     [6002, 'productivity-utilities'],
     [6003, 'travel'],
     [6004, 'sports'],
     [6005, 'social-networking'],
+    [6006, 'new-publication'],
     [6007, 'productivity-utilities'],
     [6008, 'photo-video'],
     [6009, 'new-publication'],
@@ -48,6 +50,7 @@ const popularityGenreByAppStoreId: ReadonlyMap<number, PopularityGenre> =
     [6015, 'finance'],
     [6016, 'entertainment'],
     [6017, 'education'],
+    [6018, 'new-publication'],
     [6021, 'new-publication'],
     [6023, 'food-drink'],
     [6024, 'shopping'],

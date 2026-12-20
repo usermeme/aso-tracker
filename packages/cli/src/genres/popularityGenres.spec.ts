@@ -16,12 +16,14 @@ describe('resolvePopularityGenre', () => {
     ['utilities', 'productivity-utilities'],
     ['productivity', 'productivity-utilities'],
     ['news', 'new-publication'],
+    ['books', 'new-publication'],
+    ['weather', 'new-publication'],
   ])('resolves %s to %s', (input, expected) => {
     expect(resolvePopularityGenre(input)).toBe(expected);
   });
 
   it('rejects an App Store genre Apple reports no popularity for', () => {
-    expect(() => resolvePopularityGenre('weather')).toThrow(
+    expect(() => resolvePopularityGenre('music')).toThrow(
       expect.objectContaining({
         code: 'invalid_argument',
       }) as unknown as CliError,
@@ -37,11 +39,11 @@ describe('resolvePopularityGenre', () => {
 
 describe('popularityGenreOfIds', () => {
   it('uses the first genre that has a popularity genre', () => {
-    expect(popularityGenreOfIds([6001, 6017])).toBe('education');
+    expect(popularityGenreOfIds([6011, 6017])).toBe('education');
   });
 
   it('returns null when none has one', () => {
-    expect(popularityGenreOfIds([6001, 6011])).toBe(null);
+    expect(popularityGenreOfIds([6011, 6020])).toBe(null);
   });
 });
 
