@@ -12,19 +12,20 @@
 ## Usage
 
 ```
-aso-tracker <command> [options]
+aso-tracker <store> <command> [options]
 ```
+
+Commands are grouped by store, because each store has its own sources and options. v1 has the `apple` group. A `google` group is planned.
 
 ### Global options
 
-| Option             | Description                                                                        |
-| ------------------ | ---------------------------------------------------------------------------------- |
-| `--json`           | Print one JSON document                                                            |
-| `--jsonl`          | Print one JSON object per result, ready to append to a file                        |
-| `--store <name>`   | `apple` or `google` (default `apple`). `google` is not supported in v1 and exits 1 |
-| `--country <list>` | Storefront codes, comma-separated (default `us`)                                   |
-| `-h`, `--help`     | Show help                                                                          |
-| `-v`, `--version`  | Show version                                                                       |
+| Option             | Description                                                 |
+| ------------------ | ----------------------------------------------------------- |
+| `--json`           | Print one JSON document                                     |
+| `--jsonl`          | Print one JSON object per result, ready to append to a file |
+| `--country <list>` | Storefront codes, comma-separated (default `us`)            |
+| `-h`, `--help`     | Show help                                                   |
+| `-v`, `--version`  | Show version                                                |
 
 Without `--json` or `--jsonl`, output is a human-readable table.
 
@@ -32,23 +33,23 @@ Wherever a command takes terms, they can be given as positional arguments, or as
 
 ## Commands
 
-| Command       | Source                 | Credentials |
-| ------------- | ---------------------- | ----------- |
-| `rank`        | iTunes Search API      | none        |
-| `popularity`  | Apple Ads Platform API | required    |
-| `top-terms`   | Apple Ads Platform API | required    |
-| `apps search` | iTunes Search API      | none        |
-| `apps get`    | iTunes Lookup API      | none        |
-| `genres`      | bundled list (offline) | none        |
-| `accounts`    | Apple Ads Platform API | required    |
-| `doctor`      | Apple Ads Platform API | required    |
+| Command             | Source                 | Credentials |
+| ------------------- | ---------------------- | ----------- |
+| `apple rank`        | iTunes Search API      | none        |
+| `apple popularity`  | Apple Ads Platform API | required    |
+| `apple top-terms`   | Apple Ads Platform API | required    |
+| `apple apps search` | iTunes Search API      | none        |
+| `apple apps get`    | iTunes Lookup API      | none        |
+| `apple genres`      | bundled list (offline) | none        |
+| `apple accounts`    | Apple Ads Platform API | required    |
+| `apple doctor`      | Apple Ads Platform API | required    |
 
-### `rank`
+### `apple rank`
 
 Returns the app's position in iTunes search results for each term and country.
 
 ```
-aso-tracker rank --app <id> [terms...] [--top <n>] [--device iphone|ipad]
+aso-tracker apple rank --app <id> [terms...] [--top <n>] [--device iphone|ipad]
 ```
 
 | Option            | Description                                           |
@@ -82,12 +83,12 @@ Result, one per term × country:
 | `position` | 1–200, or `null` when `status` is `not_in_top_200` |
 | `top`      | Present only with `--top`                          |
 
-### `popularity`
+### `apple popularity`
 
 Returns the weekly or monthly search popularity of terms in a genre and country.
 
 ```
-aso-tracker popularity [terms...] (--app <id> | --genre <id|name>) [--from <date>] [--to <date>] [--granularity weekly|monthly]
+aso-tracker apple popularity [terms...] (--app <id> | --genre <id|name>) [--from <date>] [--to <date>] [--granularity weekly|monthly]
 ```
 
 | Option               | Description                                                            |
@@ -142,12 +143,12 @@ Result, one per term × country × period:
 
 Every metric is `null` when `status` is `not_in_top_terms`.
 
-### `top-terms`
+### `apple top-terms`
 
 Returns the most popular search terms in a genre and country. It uses the same endpoint as `popularity`, without a term filter.
 
 ```
-aso-tracker top-terms (--app <id> | --genre <id|name>) [--limit <n>] [--from <date>] [--to <date>] [--granularity weekly|monthly]
+aso-tracker apple top-terms (--app <id> | --genre <id|name>) [--limit <n>] [--from <date>] [--to <date>] [--granularity weekly|monthly]
 ```
 
 | Option        | Description                          |
@@ -156,18 +157,18 @@ aso-tracker top-terms (--app <id> | --genre <id|name>) [--limit <n>] [--from <da
 
 `--app`, `--genre` and the date options work as in `popularity`. Results have the same shape as `popularity` results, sorted by `genreRank`.
 
-### `apps search`
+### `apple apps search`
 
 ```
-aso-tracker apps search <query> [--limit <n>]
+aso-tracker apple apps search <query> [--limit <n>]
 ```
 
 Finds apps by name. `--limit` is 1–200 and defaults to 10.
 
-### `apps get`
+### `apple apps get`
 
 ```
-aso-tracker apps get <id...>
+aso-tracker apple apps get <id...>
 ```
 
 Returns details for the given App Store ids.
@@ -187,10 +188,10 @@ Result for both `apps` commands:
 }
 ```
 
-### `genres`
+### `apple genres`
 
 ```
-aso-tracker genres [--search <text>]
+aso-tracker apple genres [--search <text>]
 ```
 
 Lists App Store genres from a list bundled with the CLI, taken from Apple's documented genre ids. No network call.
@@ -199,10 +200,10 @@ Lists App Store genres from a list bundled with the CLI, taken from Apple's docu
 { "genreId": 7018, "name": "Trivia", "parentId": 6014 }
 ```
 
-### `accounts`
+### `apple accounts`
 
 ```
-aso-tracker accounts
+aso-tracker apple accounts
 ```
 
 Lists the Apple Ads accounts the API user can access (`GET /v1/me` and `GET /v1/acls`).
@@ -217,10 +218,10 @@ Lists the Apple Ads accounts the API user can access (`GET /v1/me` and `GET /v1/
 }
 ```
 
-### `doctor`
+### `apple doctor`
 
 ```
-aso-tracker doctor
+aso-tracker apple doctor
 ```
 
 Runs each check and reports pass or fail: the environment variables are set, the private key is readable, the JWT is signed, a token is issued, and the ad account is reachable. It exits 2 if any check fails.
@@ -260,8 +261,8 @@ Every command prints the same envelope:
 | Field           | Description                                                                         |
 | --------------- | ----------------------------------------------------------------------------------- |
 | `schemaVersion` | Integer. Bumped on breaking changes                                                 |
-| `command`       | The command that produced the output, e.g. `apps search`                            |
-| `store`         | `apple`                                                                             |
+| `command`       | The command within its store group, e.g. `apps search`                              |
+| `store`         | `apple`, the command group                                                          |
 | `source`        | `itunes-search`, `itunes-lookup`, `apple-ads` or `bundled`                          |
 | `generatedAt`   | ISO 8601, UTC                                                                       |
 | `app`           | Present when the command was given `--app`                                          |
@@ -374,7 +375,6 @@ An unknown id in `apps get` is an `item` error with `not_found`: the other ids s
 | Code                  | Meaning                                         |
 | --------------------- | ----------------------------------------------- |
 | `invalid_argument`    | Bad option or value                             |
-| `unsupported_store`   | `--store google` in v1                          |
 | `missing_credentials` | A required environment variable is not set      |
 | `invalid_private_key` | The key can't be read or isn't an EC P-256 key  |
 | `auth_failed`         | Apple rejected the client secret or the token   |
@@ -389,7 +389,7 @@ An unknown id in `apps get` is an `item` error with `not_found`: the other ids s
 | Code | Meaning                                                                                                                                        |
 | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | 0    | Success: no errors. `results` may be empty, for example a search with no matches                                                               |
-| 1    | Usage error: bad arguments, an unknown app given to `--app` or an unknown `--genre`, unsupported store (a `command` error)                     |
+| 1    | Usage error: bad arguments, an unknown app given to `--app` or an unknown `--genre` (a `command` error)                                        |
 | 2    | Configuration or authentication error (a `command` error)                                                                                      |
 | 3    | Source failure: a `command` error from the source (`rate_limited`, `upstream_error`, `network_error`), or no results because every item failed |
 | 4    | Partial results: at least one result and at least one `item` error                                                                             |
@@ -414,15 +414,15 @@ Arguments that can't be parsed at all (an unknown command or option, a missing r
 ## Examples
 
 ```sh
-aso-tracker rank --app 123456 "quiz game" "trivia" --country us,gb --top 10
-aso-tracker popularity "quiz game" --app 123456 --from 2026-11-01 --to 2026-12-06 --json
-aso-tracker top-terms --genre trivia --country us --limit 50
-cat terms.txt | aso-tracker rank --app 123456 - --jsonl >> history.jsonl
+aso-tracker apple rank --app 123456 "quiz game" "trivia" --country us,gb --top 10
+aso-tracker apple popularity "quiz game" --app 123456 --from 2026-11-01 --to 2026-12-06 --json
+aso-tracker apple top-terms --genre trivia --country us --limit 50
+cat terms.txt | aso-tracker apple rank --app 123456 - --jsonl >> history.jsonl
 ```
 
 ## Not in v1
 
-- Google Play. `--store` and the envelope's `store` field leave room for it. The likely first step is importing the Play Console search-terms CSV, the only official Google source.
+- Google Play. A `google` command group and the envelope's `store` field leave room for it. The likely first step is importing the Play Console search-terms CSV, the only official Google source.
 - Apple Ads impression share and search-term reports. Both cover only apps you advertise.
 
 ## To verify with real Apple Ads keys
