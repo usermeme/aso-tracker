@@ -238,14 +238,14 @@ Runs each check and reports pass or fail: `credentials` are found (and whether t
 ### `apple setup`
 
 ```
-aso-tracker apple setup [--client-id <id>] [--team-id <id>] [--key-id <id>] [--ad-account-id <id>] [--private-key-path <path>] [--new-key] [--no-browser]
+aso-tracker apple setup [--client-id <id>] [--team-id <id>] [--key-id <id>] [--ad-account-id <id|auto>] [--private-key-path <path>] [--new-key] [--no-browser]
 ```
 
 Saves Apple Ads credentials, so the other `apple` commands work without environment variables. Apple Ads has no browser sign-in for API clients: each API user uploads a public key and gets three ids back. `setup` does the local half of that:
 
 1. It reuses the saved key pair, or creates an EC P-256 key pair when there is none. `--new-key` replaces it, after which the new public key must be uploaded again. `--private-key-path` imports an existing key instead, copying it into the config directory. Giving both is an `invalid_argument` error.
 2. It prints the public key. In a terminal it also opens Apple Ads → Account Settings → API in the browser, where the key is pasted. `--no-browser` skips that.
-3. It collects the client id, team id and key id. A flag replaces a saved id, and a saved id is kept when its flag is missing, so `setup --ad-account-id 42` changes only the account. A new or imported key drops the saved key id, because a key id belongs to one public key, unless `--key-id` is given in the same run. In a terminal it prompts for any id that is still missing. Without a terminal, as when Claude runs it, it saves the key pair and the ids it has, then ends with status `needs_ids`, and a second run passes the rest as flags.
+3. It collects the client id, team id and key id. A flag replaces a saved id, and a saved id is kept when its flag is missing, so `setup --ad-account-id 42` changes only the account. `--ad-account-id auto` removes the saved account id, so the account is picked automatically again when the API user can access exactly one. A new or imported key drops the saved key id, because a key id belongs to one public key, unless `--key-id` is given in the same run. In a terminal it prompts for any id that is still missing. Without a terminal, as when Claude runs it, it saves the key pair and the ids it has, then ends with status `needs_ids`, and a second run passes the rest as flags.
 4. It saves the ids and runs the `doctor` checks against the saved credentials, even when environment variables are set. When any `ASO_TRACKER_APPLE_ADS_*` variable is set, it also warns on stderr that the variables override the saved file.
 
 Result:
