@@ -2,8 +2,8 @@ name: Release
 
 on:
   push:
-    tags:
-      - 'v*'
+    branches:
+      - main
 
 permissions: {}
 
@@ -12,24 +12,36 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.release.outputs['packages/cli--release_created'] }}
+      tag_name: ${{ steps.release.outputs['packages/cli--tag_name'] }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
   publish:
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: npm
     permissions:
       contents: read
       id-token: write
-    outputs:
-      prerelease: ${{ steps.version.outputs.prerelease }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
           persist-credentials: false
-
-      - id: version
-        env:
-          TAG: ${{ github.ref_name }}
-        run: .github/scripts/check-release-version.sh
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
@@ -43,20 +55,4 @@ jobs:
       - run: pnpm exec nx run-many -t lint typecheck build test
 
       - working-directory: packages/cli
-        env:
-          DIST_TAG: ${{ steps.version.outputs.dist_tag }}
-        run: npm publish --tag "${DIST_TAG}"
-
-  github-release:
-    needs: publish
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: write
-    steps:
-      - env:
-          GH_REPO: ${{ github.repository }}
-          GH_TOKEN: ${{ github.token }}
-          PRERELEASE: ${{ needs.publish.outputs.prerelease }}
-          TAG: ${{ github.ref_name }}
-        run: gh release create "${TAG}" --generate-notes --verify-tag --prerelease="${PRERELEASE}"
+        run: npm publish

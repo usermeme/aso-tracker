@@ -10,6 +10,8 @@ import { INTERNAL_ERROR_EXIT_CODE } from './errors/getExitCode.js';
 import { createItunesClient } from './itunes/createItunesClient.js';
 import type { Io } from './output/renderOutput.js';
 import { runCli } from './program/runCli.js';
+import { createOpenUrl } from './system/openUrl.js';
+import { prompt } from './system/prompt.js';
 
 interface PackageManifest {
   version: string;
@@ -43,6 +45,9 @@ try {
         platform: process.platform,
       }),
       env: process.env,
+      interactive: process.stdin.isTTY && process.stderr.isTTY,
+      openUrl: createOpenUrl(process.platform),
+      prompt,
     }),
     deps: {
       io,

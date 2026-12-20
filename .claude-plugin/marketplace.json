@@ -1,0 +1,16 @@
+{
+  "name": "aso-tracker",
+  "owner": {
+    "name": "usermeme"
+  },
+  "metadata": {
+    "description": "Claude Code plugins for App Store optimization with the aso-tracker CLI."
+  },
+  "plugins": [
+    {
+      "name": "aso-tracker",
+      "source": "./plugins/aso-tracker",
+      "description": "Track App Store keyword ranks with Claude: pick keywords, check ranks on a schedule, keep the history in your project and see what moved."
+    }
+  ]
+}

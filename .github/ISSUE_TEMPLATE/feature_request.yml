@@ -1,0 +1,20 @@
+name: Feature request
+description: Suggest a command, an option or a plugin skill
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The ASO task, not the solution
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would help?
+  - type: input
+    id: source
+    attributes:
+      label: Official data source
+      description: aso-tracker uses only Apple's documented APIs. Which one has this data?
