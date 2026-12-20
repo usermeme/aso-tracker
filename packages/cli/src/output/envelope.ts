@@ -3,7 +3,7 @@ import type { CliErrorItem } from '../errors/cliError.js';
 export const SCHEMA_VERSION = 1;
 
 export type Source =
-  'apple-ads' | 'bundled' | 'itunes-lookup' | 'itunes-search';
+  'apple-ads' | 'bundled' | 'itunes-lookup' | 'itunes-search' | 'local';
 
 export type Store = 'apple' | 'google';
 

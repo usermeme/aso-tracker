@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { text as readStreamText } from 'node:stream/consumers';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-import { commands } from './commands.js';
+import { createCommands } from './commands.js';
+import { resolveConfigDir } from './credentials/configDir.js';
 import { INTERNAL_ERROR_EXIT_CODE } from './errors/getExitCode.js';
 import { createItunesClient } from './itunes/createItunesClient.js';
 import type { Io } from './output/renderOutput.js';
@@ -34,7 +36,14 @@ const io: Io = {
 try {
   process.exitCode = await runCli({
     argv: process.argv.slice(2),
-    commands,
+    commands: createCommands({
+      configDir: resolveConfigDir({
+        env: process.env,
+        homeDir: homedir(),
+        platform: process.platform,
+      }),
+      env: process.env,
+    }),
     deps: {
       io,
       itunes: createItunesClient({ fetch, now: Date.now, sleep }),
