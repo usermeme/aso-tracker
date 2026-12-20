@@ -3,7 +3,7 @@
 A stateless command-line tool for App Store keyword research. It fetches search rank and app data from Apple's official APIs and prints them as a table, JSON or JSON Lines. It stores nothing: no database, no config file, no tracked terms. Keeping history is the job of whatever calls it, such as a cron job appending to a file, a Claude plugin or an app.
 
 ```sh
-npx aso-tracker rank --app 570060128 "language learning" "learn spanish"
+npx aso-tracker apple rank --app 570060128 "language learning" "learn spanish"
 ```
 
 ```
@@ -34,14 +34,16 @@ npm install --global aso-tracker
 
 ## Commands
 
-| Command       | What it does                                 | Source                 | Credentials |
-| ------------- | -------------------------------------------- | ---------------------- | ----------- |
-| `rank`        | An app's search position for terms           | iTunes Search API      | none        |
-| `apps search` | Find apps by name                            | iTunes Search API      | none        |
-| `apps get`    | App details: name, developer, genres, rating | iTunes Lookup API      | none        |
-| `genres`      | App Store genre ids, names and slugs         | bundled list (offline) | none        |
+Commands are grouped by store: `aso-tracker apple <command>`. A `google` group for Google Play is planned.
 
-Coming next, once tested against real Apple Ads keys: `popularity` and `top-terms` (Apple Ads search popularity), `accounts` and `doctor`.
+| Command             | What it does                                 | Source                 | Credentials |
+| ------------------- | -------------------------------------------- | ---------------------- | ----------- |
+| `apple rank`        | An app's search position for terms           | iTunes Search API      | none        |
+| `apple apps search` | Find apps by name                            | iTunes Search API      | none        |
+| `apple apps get`    | App details: name, developer, genres, rating | iTunes Lookup API      | none        |
+| `apple genres`      | App Store genre ids, names and slugs         | bundled list (offline) | none        |
+
+Coming next, once tested against real Apple Ads keys: `apple popularity` and `apple top-terms` (Apple Ads search popularity), `apple accounts` and `apple doctor`.
 
 Global options work with every command:
 
@@ -50,12 +52,11 @@ Global options work with every command:
 | `--country <list>` | Storefront codes, comma-separated (default: us) |
 | `--json`           | Print one JSON document                         |
 | `--jsonl`          | Print one JSON object per line                  |
-| `--store <name>`   | `apple` (default). `google` is planned          |
 
-### rank
+### apple rank
 
 ```sh
-aso-tracker rank --app <id> [terms...] [--top <n>] [--device iphone|ipad]
+aso-tracker apple rank --app <id> [terms...] [--top <n>] [--device iphone|ipad]
 ```
 
 Searches iTunes for each term in each country and reports where the app appears. iTunes returns at most 200 results, so an app further down gets the status `not_in_top_200`. `--top <n>` also returns the first `n` apps of each search, at no extra cost.
@@ -63,18 +64,18 @@ Searches iTunes for each term in each country and reports where the app appears.
 Pass `-` to read terms from stdin, one per line:
 
 ```sh
-aso-tracker rank --app 570060128 - --country us,gb < terms.txt
+aso-tracker apple rank --app 570060128 - --country us,gb < terms.txt
 ```
 
 iTunes allows about 20 requests a minute, so `rank` waits 3 seconds between searches and shows progress on stderr. 50 terms in 2 countries take about 5 minutes.
 
 The position is iTunes search position. It may differ from what the App Store app shows.
 
-### apps
+### apple apps
 
 ```sh
-aso-tracker apps search "duolingo" --limit 2
-aso-tracker apps get 570060128 829587759 --country us,de
+aso-tracker apple apps search "duolingo" --limit 2
+aso-tracker apple apps get 570060128 829587759 --country us,de
 ```
 
 ```
@@ -83,10 +84,10 @@ App ID     Country  Name                        Developer    Genre  Rating  Rati
 829587759  us       Babbel - Language Learning  Babbel GmbH  6017   4.7     760170
 ```
 
-### genres
+### apple genres
 
 ```sh
-aso-tracker genres --search trivia
+aso-tracker apple genres --search trivia
 ```
 
 ```
@@ -133,7 +134,7 @@ Without `--json` or `--jsonl` you get a table. For scripts, `--json` prints one 
 ```
 
 ```sh
-aso-tracker rank --app 570060128 - --jsonl < terms.txt >> history.jsonl
+aso-tracker apple rank --app 570060128 - --jsonl < terms.txt >> history.jsonl
 ```
 
 ## Exit codes
