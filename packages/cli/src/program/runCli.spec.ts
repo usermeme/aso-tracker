@@ -55,6 +55,7 @@ const run = async (argv: string[]) => {
         search: () => Promise.reject(new Error('not used')),
       },
       now: () => new Date('2026-12-19T10:00:00Z'),
+      readStdin: () => Promise.resolve(''),
     },
     version: '1.2.3',
   });

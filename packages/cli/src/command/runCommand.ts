@@ -30,6 +30,7 @@ export interface CommandDeps {
   io: Io;
   itunes: ItunesClient;
   now: () => Date;
+  readStdin: () => Promise<string>;
 }
 
 export interface CommandOutcome<Result extends object> {
@@ -39,6 +40,7 @@ export interface CommandOutcome<Result extends object> {
 }
 
 interface RunCommandProps<Result extends object> {
+  appId?: number;
   columns: readonly TableColumn<Result>[];
   command: string;
   deps: CommandDeps;
@@ -69,6 +71,7 @@ const collectOutcome = async <Result extends object>(
 
 /** Runs one command's work, prints its output in the requested mode and returns the exit code. */
 export const runCommand = async <Result extends object>({
+  appId,
   columns,
   command,
   deps,
@@ -92,6 +95,7 @@ export const runCommand = async <Result extends object>({
     },
     io: deps.io,
     mode: getOutputMode(globalOptions),
+    ...(appId !== undefined && { requestedAppId: appId }),
   });
   return getExitCode({ errors, resultCount: results.length });
 };

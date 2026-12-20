@@ -14,6 +14,7 @@ interface RenderOutputProps<Result extends object> {
   envelope: Envelope<Result>;
   io: Io;
   mode: OutputMode;
+  requestedAppId?: number;
 }
 
 const formatItemContext = ({
@@ -39,13 +40,14 @@ const writeData = <Result extends object>({
   envelope,
   io,
   mode,
+  requestedAppId,
 }: RenderOutputProps<Result>): void => {
   if (mode === 'json') {
     io.stdout(`${JSON.stringify(envelope, null, 2)}\n`);
     return;
   }
   if (mode === 'jsonl') {
-    toLines(envelope).forEach((line) => {
+    toLines(envelope, requestedAppId).forEach((line) => {
       io.stdout(`${JSON.stringify(line)}\n`);
     });
     return;

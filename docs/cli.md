@@ -60,6 +60,8 @@ aso-tracker apple rank --app <id> [terms...] [--top <n>] [--device iphone|ipad]
 
 The result is "iTunes search position". It may differ from what the App Store app shows. iTunes returns at most 200 results, so an app outside them gets the status `not_in_top_200`. The competitor list from `--top` comes from the same response and costs no extra requests.
 
+`--app` is looked up once with iTunes Lookup for the envelope's `app` block, trying each `--country` in turn. An id no country knows exits 1 with `not_found`.
+
 The iTunes API allows about 20 requests a minute. `rank` throttles itself and reports progress on stderr.
 
 Result, one per term × country:
@@ -259,16 +261,16 @@ Every command prints the same envelope:
 }
 ```
 
-| Field           | Description                                                                         |
-| --------------- | ----------------------------------------------------------------------------------- |
-| `schemaVersion` | Integer. Bumped on breaking changes                                                 |
-| `command`       | The command within its store group, e.g. `apps search`                              |
-| `store`         | `apple`, the command group                                                          |
-| `source`        | `itunes-search`, `itunes-lookup`, `apple-ads` or `bundled`                          |
-| `generatedAt`   | ISO 8601, UTC                                                                       |
-| `app`           | Present when the command was given `--app`                                          |
-| `results`       | The command's results, in the shapes described above                                |
-| `errors`        | `item` errors, or one `command` error (see Errors). Empty when everything succeeded |
+| Field           | Description                                                                                                                        |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `schemaVersion` | Integer. Bumped on breaking changes                                                                                                |
+| `command`       | The command within its store group, e.g. `apps search`                                                                             |
+| `store`         | `apple`, the command group                                                                                                         |
+| `source`        | `itunes-search`, `itunes-lookup`, `apple-ads` or `bundled`                                                                         |
+| `generatedAt`   | ISO 8601, UTC                                                                                                                      |
+| `app`           | Present when the command was given `--app` and the app was found. `--jsonl` lines still carry the requested `appId` when it wasn't |
+| `results`       | The command's results, in the shapes described above                                                                               |
+| `errors`        | `item` errors, or one `command` error (see Errors). Empty when everything succeeded                                                |
 
 ### Lines (`--jsonl`)
 
