@@ -19,7 +19,7 @@ const squiz: ItunesApp = {
 const run = async (argv: string[], itunes: Partial<ItunesClient>) => {
   const output = { stderr: '', stdout: '' };
   const exitCode = await runCli({
-    argv,
+    argv: ['apple', ...argv],
     commands: [registerAppsCommand],
     deps: {
       io: {
