@@ -6,3 +6,8 @@ pre-commit:
       run: pnpm exec prettier --check {staged_files}
     affected:
       run: pnpm exec nx affected -t lint typecheck test --uncommitted
+
+commit-msg:
+  commands:
+    commitlint:
+      run: pnpm exec commitlint --edit {1}
