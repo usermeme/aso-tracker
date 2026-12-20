@@ -197,11 +197,15 @@ Result for both `apps` commands, one per app × country:
 aso-tracker apple genres [--search <text>]
 ```
 
-Lists App Store genres from a list bundled with the CLI, taken from Apple's documented genre ids. No network call.
+Lists App Store genres from a list bundled with the CLI, taken from Apple's genre service: the top-level genres and the game subgenres. No network call. `--search` keeps genres whose name or slug contains the text, ignoring case.
 
 ```json
-{ "genreId": 7018, "name": "Trivia", "parentId": 6014 }
+{ "genreId": 7018, "name": "Trivia", "slug": "games-trivia", "parentId": 6014 }
 ```
+
+Every genre has a unique slug. Subgenres are prefixed with their parent's slug, so `games-music` (7011) and `music` (6011) stay distinct.
+
+`--genre` in `popularity` and `top-terms` accepts an id (`7018`), a slug (`games-trivia`) or a subgenre name that is unambiguous (`trivia`). An exact slug wins, so `music` is 6011. Anything else is a `not_found` command error that suggests close matches.
 
 ### `apple accounts`
 
