@@ -93,34 +93,70 @@ export const readSavedCredentials = async ({
   }
 };
 
-const writePrivateFile = async (path: string, text: string): Promise<void> => {
-  const temporaryPath = `${path}.tmp`;
-  await writeFile(temporaryPath, text, { mode: PRIVATE_FILE_MODE });
-  await chmod(temporaryPath, PRIVATE_FILE_MODE);
-  await rename(temporaryPath, path);
+const TEMPORARY_SUFFIX = '.tmp';
+
+interface PendingFile {
+  path: string;
+  text: string;
+}
+
+const toTemporaryPath = (path: string): string => `${path}${TEMPORARY_SUFFIX}`;
+
+const stageFile = async ({ path, text }: PendingFile): Promise<void> => {
+  const temporaryPath = toTemporaryPath(path);
+  await rm(temporaryPath, { force: true });
+  await writeFile(temporaryPath, text, { flag: 'wx', mode: PRIVATE_FILE_MODE });
+};
+
+const toPendingFiles = (
+  configDir: string,
+  { ids, privateKeyPem }: SavedCredentials,
+): PendingFile[] => [
+  ...(privateKeyPem === null
+    ? []
+    : [{ path: join(configDir, PRIVATE_KEY_FILE), text: privateKeyPem }]),
+  {
+    path: join(configDir, CREDENTIALS_FILE),
+    text: `${JSON.stringify(ids, null, 2)}\n`,
+  },
+];
+
+const isRejected = (
+  outcome: PromiseSettledResult<void>,
+): outcome is PromiseRejectedResult => outcome.status === 'rejected';
+
+const stageAll = async (files: readonly PendingFile[]): Promise<void> => {
+  const outcomes = await Promise.allSettled(files.map(stageFile));
+  const failure = outcomes.find(isRejected);
+  if (failure === undefined) {
+    return;
+  }
+  const staged = files.filter(
+    (_, index) => outcomes[index]?.status === 'fulfilled',
+  );
+  await Promise.all(
+    staged.map(({ path }) => rm(toTemporaryPath(path), { force: true })),
+  );
+  throw failure.reason;
 };
 
 /**
  * Saves the ids and, when given, the private key. The directory gets mode 700 and the files mode 600.
- * Each file is written to a temporary path first, so a failed write never leaves half a file.
+ * Every file is written to a temporary path before any is renamed into place, so a failed write
+ * changes nothing and leaves no temporary copy behind.
  */
 export const writeSavedCredentials = async ({
   configDir,
   credentials,
 }: WriteSavedCredentialsProps): Promise<LocalResult<null>> => {
+  const files = toPendingFiles(configDir, credentials);
   try {
     await mkdir(configDir, { mode: PRIVATE_DIR_MODE, recursive: true });
     await chmod(configDir, PRIVATE_DIR_MODE);
-    if (credentials.privateKeyPem !== null) {
-      await writePrivateFile(
-        join(configDir, PRIVATE_KEY_FILE),
-        credentials.privateKeyPem,
-      );
+    await stageAll(files);
+    for (const { path } of files) {
+      await rename(toTemporaryPath(path), path);
     }
-    await writePrivateFile(
-      join(configDir, CREDENTIALS_FILE),
-      `${JSON.stringify(credentials.ids, null, 2)}\n`,
-    );
     return { status: 'success', value: null };
   } catch (error) {
     return { status: 'error', message: errorMessage(error) };
@@ -139,7 +175,10 @@ const removeIfPresent = async (path: string): Promise<boolean> => {
   }
 };
 
-/** Deletes the saved ids and private key, returning the paths that existed. */
+/**
+ * Deletes the saved ids and private key, returning the paths that existed.
+ * Temporary copies left by an interrupted write are deleted too, without being listed.
+ */
 export const removeSavedCredentials = async ({
   configDir,
 }: ConfigDirProps): Promise<LocalResult<string[]>> => {
@@ -148,6 +187,9 @@ export const removeSavedCredentials = async ({
   );
   try {
     const removed = await Promise.all(paths.map(removeIfPresent));
+    await Promise.all(
+      paths.map((path) => removeIfPresent(toTemporaryPath(path))),
+    );
     return {
       status: 'success',
       value: paths.filter((_, index) => removed[index]),

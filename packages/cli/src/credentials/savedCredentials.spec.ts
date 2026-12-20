@@ -1,6 +1,7 @@
 import {
   mkdir,
   mkdtemp,
+  readdir,
   readFile,
   rm,
   stat,
@@ -110,6 +111,34 @@ describe('saved credentials', () => {
       status: 'success',
       value: { ids: {}, privateKeyPem: null },
     });
+  });
+
+  it('changes nothing and leaves no temporary copy when a write fails', async () => {
+    await writeSavedCredentials({
+      configDir,
+      credentials: { ids, privateKeyPem: 'OLD' },
+    });
+    await mkdir(join(configDir, `${CREDENTIALS_FILE}.tmp`));
+    const result = await writeSavedCredentials({
+      configDir,
+      credentials: { ids: {}, privateKeyPem: 'NEW' },
+    });
+    expect(result.status).toBe('error');
+    expect(await readSavedCredentials({ configDir })).toEqual({
+      status: 'success',
+      value: { ids, privateKeyPem: 'OLD' },
+    });
+    expect(await readdir(configDir)).not.toContain(`${PRIVATE_KEY_FILE}.tmp`);
+  });
+
+  it('removes a temporary copy left by an interrupted write', async () => {
+    await mkdir(configDir, { recursive: true });
+    await writeFile(join(configDir, `${PRIVATE_KEY_FILE}.tmp`), 'PEM');
+    expect(await removeSavedCredentials({ configDir })).toEqual({
+      status: 'success',
+      value: [],
+    });
+    expect(await readdir(configDir)).toEqual([]);
   });
 
   it('removes nothing when nothing was saved', async () => {
