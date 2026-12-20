@@ -23,13 +23,19 @@
   },
   "files": [
     "dist",
+    "!**/*.d.ts",
+    "!**/*.d.ts.map",
     "!**/*.tsbuildinfo"
   ],
   "engines": {
     "node": ">=26"
   },
+  "scripts": {
+    "prepack": "cp ../../README.md ../../LICENSE ."
+  },
   "nx": {
-    "name": "cli"
+    "name": "cli",
+    "includedScripts": []
   },
   "dependencies": {
     "commander": "^15.1.0",

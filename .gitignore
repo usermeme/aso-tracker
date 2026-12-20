@@ -55,3 +55,7 @@ vitest.config.*.timestamp*
 
 # agent worktrees
 /.claude/worktrees
+
+# copied from the root by prepack
+/packages/cli/README.md
+/packages/cli/LICENSE

@@ -162,6 +162,18 @@ node packages/cli/dist/main.js --help
 
 A pre-commit hook runs Prettier and the affected lint, typecheck and test targets.
 
+### Releasing
+
+1. Bump `version` in `packages/cli/package.json` in a pull request and merge it.
+2. Tag the merge commit and push the tag:
+
+   ```sh
+   git tag v0.1.0
+   git push origin v0.1.0
+   ```
+
+The release workflow checks that the tag matches the version, runs every check, publishes to npm with trusted publishing and creates the GitHub release. A version with a prerelease suffix, such as `0.2.0-beta.1`, is published under the `next` dist-tag.
+
 ## License
 
 [MIT](https://github.com/usermeme/aso-tracker/blob/main/LICENSE)
