@@ -36,7 +36,7 @@ const run = async (argv: string[], options: RunOptions = {}) => {
       (() => Promise.resolve({ status: 'success', value: [squiz] })),
   );
   const exitCode = await runCli({
-    argv,
+    argv: ['apple', ...argv],
     commands: [registerRankCommand],
     deps: {
       io: {
