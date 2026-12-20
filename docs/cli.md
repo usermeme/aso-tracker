@@ -163,7 +163,7 @@ aso-tracker apple top-terms (--app <id> | --genre <id|name>) [--limit <n>] [--fr
 aso-tracker apple apps search <query> [--limit <n>]
 ```
 
-Finds apps by name. `--limit` is 1–200 and defaults to 10.
+Finds apps by name in each `--country`. `--limit` is 1–200 and defaults to 10, per country.
 
 ### `apple apps get`
 
@@ -171,13 +171,14 @@ Finds apps by name. `--limit` is 1–200 and defaults to 10.
 aso-tracker apple apps get <id...>
 ```
 
-Returns details for the given App Store ids.
+Returns details for the given App Store ids in each `--country`. All ids go in one request per country.
 
-Result for both `apps` commands:
+Result for both `apps` commands, one per app × country:
 
 ```json
 {
   "appId": 123456,
+  "country": "us",
   "name": "Squiz",
   "developer": "Example Developer",
   "primaryGenreId": 6014,
@@ -361,12 +362,12 @@ An error line:
 }
 ```
 
-| Field     | Description                                                                                                                                                                                            |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `scope`   | `item`: one item failed and the others went on. `command`: a fatal error that stopped the whole command                                                                                                |
-| `code`    | One of the codes below                                                                                                                                                                                 |
-| `message` | Human-readable explanation                                                                                                                                                                             |
-| item keys | For `item` errors, the fields that identify the item: `term` and `country` for `rank`; `term`, `country` and `period` for `popularity`; `country` and `period` for `top-terms`; `appId` for `apps get` |
+| Field     | Description                                                                                                                                                                                                                                       |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scope`   | `item`: one item failed and the others went on. `command`: a fatal error that stopped the whole command                                                                                                                                           |
+| `code`    | One of the codes below                                                                                                                                                                                                                            |
+| `message` | Human-readable explanation                                                                                                                                                                                                                        |
+| item keys | For `item` errors, the fields that identify the item: `term` and `country` for `rank`; `term`, `country` and `period` for `popularity`; `country` and `period` for `top-terms`; `country` for `apps search`; `appId` and `country` for `apps get` |
 
 Readers must use `scope`, not the presence of item keys, to tell the two apart. In `--jsonl`, every line carries the envelope's `appId`, including `command` errors. When one failed request covers several items, for example one popularity request for every term in a country, each affected item gets its own `item` error.
 
